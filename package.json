@@ -1,0 +1,34 @@
+{
+  "name": "shujie-math1-workbench",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "数阶 · 数学一备考工作台 — 本地优先的考研数学一全年学习工作流",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "build:node": "node scripts/build.mjs",
+    "preview": "vite preview",
+    "serve": "node scripts/serve.mjs",
+    "typecheck": "tsc -b --pretty false",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "smoke": "node scripts/smoke.mjs",
+    "proxy": "node server/proxy.mjs"
+  },
+  "dependencies": {
+    "idb": "^8.0.0",
+    "katex": "^0.16.22",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "fake-indexeddb": "^6.0.0",
+    "typescript": "~5.6.3",
+    "vite": "^5.4.11",
+    "vitest": "^2.1.8"
+  }
+}

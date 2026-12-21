@@ -1,0 +1,59 @@
+{
+  "schemaVersion": "shujie.ai.questions.v1",
+  "questions": [
+    {
+      "title": "示例：分部积分（x·e^x）",
+      "stem": "求不定积分 $\\displaystyle\\int x e^{x}\\,dx$。",
+      "type": "fill",
+      "sourceKind": "user",
+      "source": "用户导入示例（非真题）",
+      "knowledgeIds": ["gs-int-indefinite"],
+      "difficulty": 1,
+      "estimatedMinutes": 3,
+      "answer": { "kind": "exact", "value": "(x-1)e^x+C" },
+      "solution": "取 $u=x$，$dv=e^x dx$，则 $du=dx$，$v=e^x$。由分部积分公式 $\\int u\\,dv=uv-\\int v\\,du$，得 $\\int x e^x dx=xe^x-\\int e^x dx=(x-1)e^x+C$。",
+      "steps": [
+        "令 u=x，dv=e^x dx，则 du=dx，v=e^x。",
+        "代入分部积分公式：∫u dv=uv−∫v du。",
+        "计算并补上任意常数 C，得 (x−1)e^x+C。"
+      ],
+      "commonErrors": ["漏写任意常数 C", "u 与 dv 选取不当", "符号写成 (x+1)e^x+C"],
+      "conditions": "被积函数为幂函数与指数函数乘积时，优先把幂函数作为 u；不定积分结果必须带任意常数 C。",
+      "hints": {
+        "level1": "涉及知识点：不定积分、分部积分法。",
+        "level2": "被积函数是“幂函数 × 指数函数”，考虑分部积分；让求导后变简单的部分作 u。",
+        "level3": "令 $u=x$，$dv=e^x dx$，则 $du=dx$，$v=e^x$，原式 $=xe^x-\\int e^x dx$。",
+        "level4": "$\\int x e^x dx=xe^x-e^x+C=(x-1)e^x+C$。"
+      },
+      "verificationMethod": "对结果求导验证：((x−1)e^x+C)′ = e^x+(x−1)e^x = x e^x。",
+      "ambiguity": "无明显歧义；答案形式不唯一，可用 (x−1)e^x+C 表示。",
+      "aiGenerated": false,
+      "verifyStatus": "pending"
+    },
+    {
+      "title": "示例：换元积分（1/(1+x²)）",
+      "stem": "求不定积分 $\\displaystyle\\int \\frac{1}{1+x^{2}}\\,dx$。",
+      "type": "fill",
+      "sourceKind": "user",
+      "source": "用户导入示例（非真题）",
+      "knowledgeIds": ["gs-int-indefinite"],
+      "difficulty": 1,
+      "estimatedMinutes": 2,
+      "answer": { "kind": "exact", "value": "arctan x + C" },
+      "solution": "这是基本积分公式：$\\int \\frac{1}{1+x^2}dx=\\arctan x+C$。",
+      "steps": ["识别被积函数为 1/(1+x²)。", "直接使用基本积分公式。", "补上任意常数 C。"],
+      "commonErrors": ["漏写任意常数 C", "与 ∫1/(1−x²)dx 的公式混淆"],
+      "conditions": "x∈R；结果必须带任意常数 C。",
+      "hints": {
+        "level1": "涉及知识点：不定积分基本公式。",
+        "level2": "被积函数是 1/(1+x²)，回忆反正切函数的导数。",
+        "level3": "$(\\arctan x)'=\\frac{1}{1+x^2}$。",
+        "level4": "$\\int \\frac{1}{1+x^2}dx=\\arctan x+C$。"
+      },
+      "verificationMethod": "求导验证：(arctan x+C)′ = 1/(1+x²)。",
+      "ambiguity": "无明显歧义。",
+      "aiGenerated": false,
+      "verifyStatus": "pending"
+    }
+  ]
+}

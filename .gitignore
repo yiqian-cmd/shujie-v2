@@ -1,0 +1,7 @@
+node_modules
+dist
+.npm-cache
+.tmp-esbuild
+*.local
+.DS_Store
+coverage
