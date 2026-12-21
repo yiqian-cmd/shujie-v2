@@ -300,6 +300,22 @@ try {
   if (!(await waitFor(`document.body.innerText.includes('知识树')`, 5000))) throw new Error('知识树未显示');
   await shot('13-knowledge.png');
   step('知识树页可用');
+  // 基础篇教材索引与书本定位对话
+  await evaluate(`location.hash = '#/knowledge?tab=books'`);
+  await sleep(800);
+  if (!(await waitFor(`document.body.innerText.includes('武忠祥高数基础篇') && document.body.innerText.includes('基础过关 660')`, 6000))) {
+    throw new Error('基础篇教材未显示');
+  }
+  await shot('13b-books.png');
+  step('基础篇教材：武忠祥 + 660 章节目录');
+  await setValue('input[aria-label="输入页码题号或章节"]', '660 第42题');
+  await clickText('定位');
+  await sleep(500);
+  if (!(await waitFor(`document.body.innerText.includes('书内第 15 页') && document.body.innerText.includes('PDF 第 31 页')`, 5000))) {
+    throw new Error('书本定位对话未返回 660 第42题 的页码');
+  }
+  await shot('13c-bookchat.png');
+  step('书本定位对话：660 第42题 → 书内15页 / PDF31页 / 不定积分');
 
   // 拍照解析（无 API：仅保存图片）
   await evaluate(`location.hash = '#/photos'`);
@@ -320,6 +336,26 @@ try {
     if (!cardCount || Number(cardCount) < 2) throw new Error('图片上传后解析卡数量未增加: ' + cardCount);
     step('上传图片保存到本机并新建解析卡', `解析记录 ${cardCount} 张`);
     await shot('14b-photos-uploaded.png');
+    // 无 API 流程：载入示例解析 → 校验 → 保存（自动写知识树 + 明日计划）
+    await clickText('无 API：复制提示词/粘贴 JSON');
+    await sleep(400);
+    await clickText('载入示例解析 JSON');
+    await sleep(800);
+    await clickText('校验并预览');
+    await sleep(600);
+    if (!(await waitFor(`document.body.innerText.includes('解析预览（未保存）')`, 5000))) throw new Error('无 API 预览未出现');
+    await shot('14c-photos-preview.png');
+    await clickText('保存（写入知识树 + 明日计划）');
+    await sleep(1500);
+    const afterSaveText = await evaluate(`document.body.innerText`);
+    if (!afterSaveText.includes('已为明天') && !afterSaveText.includes('明日计划')) throw new Error('保存后未生成明日计划: ' + afterSaveText.slice(0, 200));
+    await shot('14d-photos-saved.png');
+    step('无 API 解析保存：自动写入知识树并生成明日计划');
+    await evaluate(`location.hash = '#/home'`);
+    await sleep(800);
+    if (!(await waitFor(`document.body.innerText.includes('已为明天')`, 5000))) throw new Error('今日计划未显示明日任务提示');
+    await shot('03b-home-tomorrow.png');
+    step('今日计划显示明日任务与拍照生成的计划');
   }
 
   // 导入页：非法 JSON 不写入

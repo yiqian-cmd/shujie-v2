@@ -1,5 +1,7 @@
 import type {
   Attempt,
+  BookChatMessage,
+  BookRecord,
   ExamAttempt,
   FormulaCard,
   ImageAnalysis,
@@ -138,6 +140,23 @@ export async function getWeekly(): Promise<WeeklyReview[]> {
 
 export async function putWeekly(w: WeeklyReview): Promise<void> {
   await dbPut('weekly', w);
+}
+
+export async function getBooks(): Promise<BookRecord[]> {
+  return dbGetAll<BookRecord>('books');
+}
+
+export async function putBook(b: BookRecord): Promise<void> {
+  await dbPut('books', b);
+}
+
+export async function getBookChat(): Promise<BookChatMessage[]> {
+  const rec = await dbGet<{ id: string; messages: BookChatMessage[] }>('chat', 'main');
+  return rec?.messages ?? [];
+}
+
+export async function saveBookChat(messages: BookChatMessage[]): Promise<void> {
+  await dbPut('chat', { id: 'main', messages });
 }
 
 // 统一的软删除（回收站）

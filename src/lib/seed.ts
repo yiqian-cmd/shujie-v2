@@ -14,6 +14,7 @@ import type {
 import { buildKnowledgeSeed, KNOWLEDGE_PARTS } from '../data/knowledgeSeed';
 import { buildQuestionSeed } from '../data/questionSeed';
 import { buildFormulaSeed } from '../data/formulaSeed';
+import { buildBooksSeed } from '../data/booksSeed';
 import { DEFAULT_INTERVALS } from './schedule';
 import { getDB } from '../db/db';
 import { DEMO_NOTE_IMAGE_DATA_URL } from '../data/demoNote';
@@ -56,6 +57,17 @@ export async function ensureSeeded(now: number = Date.now()): Promise<{ seededNo
   const db = await getDB();
   let profile = await dbGetProfile();
   let settings = (await dbGetSettings()) ?? defaultSettings();
+  // 教材索引（武忠祥基础篇 / 660）对老用户也补齐；只新增，不覆盖已有数据
+  if ((await db.getAll('books')).length === 0) {
+    for (const b of buildBooksSeed(now)) await db.put('books', b);
+  }
+  // 老用户：把内置示例解析卡标记为 demo，避免“未生成明日计划”提示一直出现
+  const cardsNow = await db.getAll('imageCards');
+  for (const c of cardsNow) {
+    if (c.id === 'demo-imgcard-indefinite' && !c.source) {
+      await db.put('imageCards', { ...c, source: 'demo' });
+    }
+  }
   if (!settings.seeded) {
     const existingKnowledge = await db.getAll('knowledge');
     const existingQuestions = await db.getAll('questions');
@@ -93,6 +105,7 @@ export async function ensureSeeded(now: number = Date.now()): Promise<{ seededNo
         linkedNoteIds: [],
         linkedQuestionIds: [],
         status: 'analyzed',
+        source: 'demo' as const,
         analysis: {
           schemaVersion: 'shujie.ai.image-analysis.v1',
           summary:
@@ -173,7 +186,7 @@ export async function ensureSeeded(now: number = Date.now()): Promise<{ seededNo
 // 清空所有数据（测试用；应用内请使用数据管理页的“清空”，需二次确认）
 export async function clearAllData(): Promise<void> {
   const db = await getDB();
-  for (const store of ['profile', 'settings', 'knowledge', 'questions', 'attempts', 'reviews', 'tasks', 'formulas', 'notes', 'imageCards', 'images', 'papers', 'exams', 'weekly', 'meta'] as const) {
+  for (const store of ['profile', 'settings', 'knowledge', 'questions', 'attempts', 'reviews', 'tasks', 'formulas', 'notes', 'imageCards', 'images', 'papers', 'exams', 'weekly', 'books', 'chat', 'meta'] as const) {
     await db.clear(store);
   }
 }

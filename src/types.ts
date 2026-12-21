@@ -225,6 +225,14 @@ export interface KnowledgeNode {
   note: string;
   nextAction: string;
   syllabus: SyllabusInfo;
+  /** 教材定位（可选）：该知识点对应的教材与页码 */
+  bookId?: string;
+  printedPage?: number;
+  pdfPage?: number;
+  /** 该教材节点对应的已有知识点（例如“不定积分”节点 id） */
+  relatedKnowledgeIds?: string[];
+  /** 用户在对话中标注过的教材位置 */
+  bookRefs?: BookRef[];
   custom?: boolean;
   createdAt: number;
   updatedAt: number;
@@ -509,6 +517,102 @@ export interface ImageCard {
   linkedNoteIds: string[];
   linkedQuestionIds: string[];
   status: 'saved' | 'analyzed' | 'imported';
+  /** 根据该图片卡自动生成明日计划的日期（YYYY-MM-DD），避免重复生成 */
+  autoPlanDate?: string;
+  autoPlanTaskIds?: string[];
+  autoPlanReviewIds?: string[];
+  autoPlanNote?: string;
+  autoWriteAt?: number;
+  source?: 'upload' | 'demo' | 'book';
+  /** 图片类型：笔记 / 错题 / 混合；用于解析提示与明日计划 */
+  cardType?: 'note' | 'mistake' | 'mixed';
+}
+
+// ───────────────────────── 教材索引与对话定位 ─────────────────────────
+export interface BookSection {
+  title: string;
+  page: number;
+  knowledgeId?: string;
+  questionType?: 'fill' | 'choice';
+  questionStart?: number;
+  questionEnd?: number;
+}
+
+export interface BookChapter {
+  id: string;
+  title: string;
+  page: number;
+  endPage?: number;
+  knowledgeId?: string;
+  knowledgeIds?: string[];
+  /** 660 的“填空题 / 选择题”或其它子分区；也可作为详细目录条目 */
+  sections: BookSection[];
+}
+
+export interface BookRecord {
+  id: string;
+  title: string;
+  shortName: string;
+  author?: string;
+  publisher?: string;
+  edition?: string;
+  kind: 'textbook' | 'exercise';
+  pdfFileName?: string;
+  /** PDF 页码 = 书内页码 + pageOffset（用于用户在自己的 PDF 中定位） */
+  pageOffset: number;
+  totalPages?: number;
+  chapters: BookChapter[];
+  /** 习题册的题号 → 书内页码索引（pages[i] 对应题号 from+i） */
+  questionPages?: { from: number; to: number; pages: number[] };
+  note?: string;
+  custom?: boolean;
+  createdAt: number;
+  updatedAt: number;
+  deletedAt?: number;
+}
+
+export interface BookRef {
+  id: string;
+  bookId: string;
+  printedPage: number;
+  pdfPage: number;
+  chapterTitle: string;
+  sectionTitle?: string;
+  questionType?: string;
+  questionNo?: string;
+  knowledgeId?: string;
+  label: string;
+  createdAt: number;
+}
+
+export interface BookQueryResult {
+  ok: boolean;
+  bookId?: string;
+  printedPage?: number;
+  pdfPage?: number;
+  chapterTitle?: string;
+  sectionTitle?: string;
+  questionType?: string;
+  questionNo?: string;
+  knowledgeId?: string;
+  knowledgeTitle?: string;
+  confidence: number;
+  message: string;
+  suggestions?: string[];
+}
+
+export interface BookChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  createdAt: number;
+  result?: BookQueryResult;
+  applied?: {
+    noteIds?: string[];
+    taskIds?: string[];
+    questionIds?: string[];
+    knowledgeId?: string;
+  };
 }
 
 // ───────────────────────── 套卷 ─────────────────────────
@@ -649,6 +753,8 @@ export const DATA_COLLECTIONS = [
   'papers',
   'exams',
   'weekly',
+  'books',
+  'chat',
 ] as const;
 export type DataCollection = (typeof DATA_COLLECTIONS)[number];
 

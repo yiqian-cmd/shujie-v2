@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 
 export type Route =
   | { name: 'home' }
-  | { name: 'knowledge' }
+  | { name: 'knowledge'; tab?: 'tree' | 'books' }
   | { name: 'practice'; questionId?: string; reviewId?: string; taskId?: string; mode?: 'first' | 'retry' | 'variant' | 'exam'; timed?: boolean; paperId?: string }
   | { name: 'review' }
   | { name: 'formulas' }
@@ -36,6 +36,7 @@ function routeToHash(r: Route): string {
     if (r.paperId) q.set('paper', r.paperId);
   }
   if (r.name === 'import' && r.tab) q.set('tab', r.tab);
+  if (r.name === 'knowledge' && r.tab) q.set('tab', r.tab);
   const qs = q.toString();
   return `#/${r.name}${qs ? `?${qs}` : ''}`;
 }
@@ -61,6 +62,10 @@ export function parseHash(hash: string): Route {
   if (name === 'import') {
     const tab = q.get('tab');
     return { name: 'import', tab: tab === 'library' || tab === 'import' || tab === 'generate' ? tab : undefined };
+  }
+  if (name === 'knowledge') {
+    const tab = q.get('tab');
+    return { name: 'knowledge', tab: tab === 'books' || tab === 'tree' ? tab : undefined };
   }
   return { name } as Route;
 }

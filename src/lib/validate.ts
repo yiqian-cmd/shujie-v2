@@ -115,6 +115,18 @@ const COLLECTION_VALIDATORS: Partial<Record<DataCollection, (item: unknown, path
     if (!isObj(v)) return push(issues, p, '周复盘必须是对象');
     return req(isStr(v.id), p, 'id 必须是字符串', issues);
   },
+  books: (v, p, issues) => {
+    if (!isObj(v)) return push(issues, p, '教材索引记录必须是对象');
+    let ok = true;
+    ok = req(isStr(v.id), p, 'id 必须是字符串', issues) && ok;
+    ok = req(isStr(v.title), p, 'title 必须是字符串', issues) && ok;
+    ok = req(Array.isArray(v.chapters), p, 'chapters 必须是数组', issues) && ok;
+    return ok;
+  },
+  chat: (v, p, issues) => {
+    if (!isObj(v)) return push(issues, p, '对话记录必须是对象');
+    return req(Array.isArray(v.messages), p, 'messages 必须是数组', issues);
+  },
 };
 
 function push(issues: ValidationIssue[], path: string, message: string, fix?: string): false {
@@ -157,6 +169,13 @@ export function validateBackupFile(raw: unknown): ValidationResult<BackupFile> {
       const val = raw.data[key];
       if (!isObj(val)) {
         issues.push({ path: `$.data.${key}`, message: `${key} 必须是对象`, fix: '重新导出完整备份，不要手动修改结构' });
+      }
+      continue;
+    }
+    if (key === 'chat') {
+      const val = raw.data[key];
+      if (!isObj(val) || !Array.isArray((val as { messages?: unknown }).messages)) {
+        issues.push({ path: '$.data.chat', message: 'chat 必须是包含 messages 数组的对象', fix: '重新导出完整备份，不要手动修改结构' });
       }
       continue;
     }

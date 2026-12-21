@@ -42,6 +42,8 @@
 | `papers` | `papers` | 数组 | 套卷 |
 | `exams` | `exams` | 数组 | 套卷作答记录 |
 | `weekly` | `weekly` | 数组 | 周复盘 |
+| `books` | `books` | 数组 | 教材索引（章节目录、页码、题号→页码索引） |
+| `chat` | `chat` | 对象 | 教材定位对话记录，形状为 `{ "messages": [...] }` |
 
 删除采用软删除：被删除的记录仍带 `deletedAt` 时间戳保留在集合中，因此完整备份包含回收站内容。
 
@@ -296,6 +298,39 @@
   "weekly": [{ "id": "2026-12-14", "weekStart": "2026-12-14", "progress": "…", "recurring": "…", "reduce": "…", "increase": "…", "tasks": "…", "updatedAt": 1 }]
 }
 ```
+
+### 3.10 books / chat
+
+```json
+{
+  "books": [{
+    "id": "wu-basic-2026",
+    "title": "2026考研数学高等数学·基础篇（武忠祥）",
+    "shortName": "武忠祥高数基础篇",
+    "kind": "textbook",
+    "pdfFileName": "2026考研数学高等数学#基础篇--武忠祥.pdf",
+    "pageOffset": 13,
+    "chapters": [{
+      "id": "wu-1", "title": "函数、极限与连续", "page": 1, "endPage": 60,
+      "knowledgeIds": ["gs-limits-function", "gs-limits-limit", "gs-limits-continuity"],
+      "sections": [{ "title": "第一节 函数", "page": 2 }, { "title": "第二节 极限", "page": 9 }]
+    }],
+    "note": "PDF 页码 = 书内页码 + 13",
+    "createdAt": 1, "updatedAt": 1
+  }],
+  "chat": {
+    "messages": [{
+      "id": "chat_xxx", "role": "assistant", "text": "…", "createdAt": 1,
+      "result": { "ok": true, "bookId": "q660-basic-2027", "printedPage": 15, "pdfPage": 31, "chapterTitle": "不定积分", "questionNo": "42", "knowledgeId": "gs-int-indefinite", "confidence": 1, "message": "…" }
+    }]
+  }
+}
+```
+
+- 660 记录额外包含 `questionPages: { "from": 1, "to": 359, "pages": [1,1,2,...] }`（题号 → 书内页码索引），以及各章 `sections`（`questionType: "fill" | "choice"`、`questionStart`、`questionEnd`）。
+- `knowledge` 节点可带 `bookId`、`printedPage`、`pdfPage`、`bookRefs`（教材定位记录：书/页/题号/章节/知识点）。
+- `imageCards` 可带 `cardType: "note" | "mistake" | "mixed"`、`autoPlanDate`、`autoPlanTaskIds`、`autoPlanReviewIds`、`autoWriteAt`、`source: "upload" | "demo" | "book"`。
+- 导出/恢复均按集合处理：`chat` 是单对象（`{messages:[...]}`），其余集合为数组。
 
 ## 4. 恢复与选择性导入
 

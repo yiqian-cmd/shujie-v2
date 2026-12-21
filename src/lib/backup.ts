@@ -24,6 +24,8 @@ const STORE_TO_COLLECTION: Record<DataCollection, string> = {
   papers: 'papers',
   exams: 'exams',
   weekly: 'weekly',
+  books: 'books',
+  chat: 'chat',
 };
 
 export const COLLECTION_LABEL: Record<DataCollection, string> = {
@@ -41,6 +43,8 @@ export const COLLECTION_LABEL: Record<DataCollection, string> = {
   papers: '套卷',
   exams: '套卷作答记录',
   weekly: '周复盘',
+  books: '教材索引（武忠祥基础篇 / 660）',
+  chat: '书本定位对话记录',
 };
 
 // 导出完整备份：绝不包含 API Key（Key 只在内存 / 用户主动选择时存于 localStorage，且不在任何 store 中）
@@ -62,6 +66,11 @@ export async function exportBackup(options: { includeImages?: boolean } = {}): P
         const { apiKey: _apiKey, api_key: _api_key, ...safe } = s as Settings & { apiKey?: unknown; api_key?: unknown };
         data.settings = safe;
       }
+      continue;
+    }
+    if (col === 'chat') {
+      const rec = await db.get('chat', 'main');
+      data.chat = rec ?? { messages: [] };
       continue;
     }
     const all = await db.getAll(store as never);
@@ -124,6 +133,12 @@ export async function restoreBackup(backup: BackupFile, options: RestoreOptions)
           plan.push({ store: 'profile', items: [item] });
         }
       }
+      continue;
+    }
+    if (col === 'chat') {
+      const messages = (raw as { messages?: unknown }).messages;
+      if (!Array.isArray(messages)) throw new Error('书本定位对话记录格式错误（应为 {messages:[...]}）');
+      plan.push({ store: 'chat', items: [{ id: 'main', messages }] });
       continue;
     }
     const items = raw as Record<string, unknown>[];

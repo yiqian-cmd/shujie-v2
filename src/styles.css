@@ -207,6 +207,11 @@ code, pre { font-family: var(--mono); }
 .katex-error { color: var(--danger); font-family: var(--mono); font-size: 0.88em; }
 .formula-scroll { overflow-x: auto; max-width: 100%; padding: 8px 2px; }
 
+/* 教材定位对话气泡 */
+.chat-bubble { padding: 8px 10px; border-radius: 10px; font-size: 0.88rem; max-width: 100%; overflow-wrap: anywhere; }
+.chat-bubble.user { background: var(--accent-soft); color: var(--text); align-self: flex-end; }
+.chat-bubble.assistant { background: var(--surface-2); border: 1px solid var(--border); }
+
 /* 专注模式：隐藏导航与侧栏，只保留题目、作答、提示与顶部计时 */
 body.focus-mode .sidebar,
 body.focus-mode .bottom-nav,

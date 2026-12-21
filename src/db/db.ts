@@ -1,6 +1,8 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type {
   Attempt,
+  BookChatMessage,
+  BookRecord,
   ExamAttempt,
   FormulaCard,
   ImageCard,
@@ -17,7 +19,7 @@ import type {
 } from '../types';
 
 export const DB_NAME = 'shujie-workbench';
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 
 export interface ShujieDB extends DBSchema {
   profile: { key: string; value: Profile };
@@ -34,6 +36,8 @@ export interface ShujieDB extends DBSchema {
   papers: { key: string; value: Paper; indexes: { by_created: number } };
   exams: { key: string; value: ExamAttempt; indexes: { by_paper: string } };
   weekly: { key: string; value: WeeklyReview };
+  books: { key: string; value: BookRecord; indexes: { by_created: number } };
+  chat: { key: string; value: { id: string; messages: BookChatMessage[] } };
   meta: { key: string; value: { key: string; value: unknown } };
 }
 
@@ -100,6 +104,11 @@ export function getDB(): Promise<IDBPDatabase<ShujieDB>> {
           s.createIndex('by_paper', 'paperId');
         }
         if (!db.objectStoreNames.contains('weekly')) db.createObjectStore('weekly', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('books')) {
+          const s = db.createObjectStore('books', { keyPath: 'id' });
+          s.createIndex('by_created', 'createdAt');
+        }
+        if (!db.objectStoreNames.contains('chat')) db.createObjectStore('chat', { keyPath: 'id' });
       },
     });
   }

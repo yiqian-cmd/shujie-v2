@@ -36,6 +36,9 @@ describe('核心流程（IndexedDB 集成）', () => {
     expect(questions.length).toBe(9);
     expect(questions.every((q) => q.sourceKind === 'demo' && q.verifyStatus === 'pending')).toBe(true);
     expect((await db.getAll('formulas')).length).toBe(4);
+    const books = await db.getAll('books');
+    expect(books.map((b) => b.id).sort()).toEqual(['q660-basic-2027', 'wu-basic-2026']);
+    expect(books.every((b) => b.chapters.length === 12)).toBe(true);
     const settings = await db.get('settings', 'settings');
     expect(settings?.seeded).toBe(true);
     expect(settings?.ai.rememberKey).toBe(false);

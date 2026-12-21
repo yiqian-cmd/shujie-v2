@@ -1,0 +1,999 @@
+{
+ "wu": {
+  "id": "wu-basic-2026",
+  "title": "2026考研数学高等数学·基础篇（武忠祥）",
+  "shortName": "武忠祥高数基础篇",
+  "author": "武忠祥",
+  "publisher": "中国农业出版社",
+  "edition": "2024 年 8 月第 1 版（2026 考研）",
+  "kind": "textbook",
+  "pdfFileName": "2026考研数学高等数学#基础篇--武忠祥.pdf",
+  "pageOffset": 13,
+  "totalPages": 308,
+  "chapters": [
+   {
+    "id": "wu-1",
+    "title": "函数、极限与连续",
+    "page": 1,
+    "knowledgeId": "gs-limits-function",
+    "sections": [
+     {
+      "title": "第一节 函数",
+      "page": 2
+     },
+     {
+      "title": "第二节 极限",
+      "page": 9
+     },
+     {
+      "title": "第三节 函数的连续性",
+      "page": 51
+     }
+    ],
+    "knowledgeIds": [
+     "gs-limits-function",
+     "gs-limits-limit",
+     "gs-limits-continuity"
+    ],
+    "endPage": 60
+   },
+   {
+    "id": "wu-2",
+    "title": "导数与微分",
+    "page": 61,
+    "knowledgeId": "gs-diff-derivative",
+    "sections": [
+     {
+      "title": "考试内容概要",
+      "page": 61
+     },
+     {
+      "title": "常考题型与典型例题",
+      "page": 74
+     }
+    ],
+    "knowledgeIds": [
+     "gs-diff-derivative"
+    ],
+    "endPage": 82
+   },
+   {
+    "id": "wu-3",
+    "title": "微分中值定理及导数应用",
+    "page": 83,
+    "knowledgeId": "gs-diff-meanvalue",
+    "sections": [
+     {
+      "title": "考试内容概要",
+      "page": 83
+     },
+     {
+      "title": "常考题型与典型例题",
+      "page": 92
+     }
+    ],
+    "knowledgeIds": [
+     "gs-diff-meanvalue",
+     "gs-diff-application"
+    ],
+    "endPage": 104
+   },
+   {
+    "id": "wu-4",
+    "title": "不定积分",
+    "page": 105,
+    "knowledgeId": "gs-int-indefinite",
+    "sections": [
+     {
+      "title": "考试内容概要",
+      "page": 105
+     },
+     {
+      "title": "常考题型与典型例题",
+      "page": 120
+     }
+    ],
+    "knowledgeIds": [
+     "gs-int-indefinite"
+    ],
+    "endPage": 126
+   },
+   {
+    "id": "wu-5",
+    "title": "定积分与反常积分",
+    "page": 127,
+    "knowledgeId": "gs-int-definite",
+    "sections": [
+     {
+      "title": "第一节 定积分",
+      "page": 127
+     },
+     {
+      "title": "第二节 反常积分",
+      "page": 146
+     }
+    ],
+    "knowledgeIds": [
+     "gs-int-definite"
+    ],
+    "endPage": 153
+   },
+   {
+    "id": "wu-6",
+    "title": "定积分的应用",
+    "page": 154,
+    "knowledgeId": "gs-int-application",
+    "sections": [
+     {
+      "title": "考试内容概要",
+      "page": 154
+     },
+     {
+      "title": "常考题型与典型例题",
+      "page": 155
+     }
+    ],
+    "knowledgeIds": [
+     "gs-int-application"
+    ],
+    "endPage": 161
+   },
+   {
+    "id": "wu-7",
+    "title": "微分方程",
+    "page": 162,
+    "knowledgeId": "gs-ode-first",
+    "sections": [
+     {
+      "title": "考试内容概要",
+      "page": 162
+     },
+     {
+      "title": "常考题型与典型例题",
+      "page": 176
+     }
+    ],
+    "knowledgeIds": [
+     "gs-ode-first",
+     "gs-ode-second"
+    ],
+    "endPage": 185
+   },
+   {
+    "id": "wu-8",
+    "title": "多元函数微分学",
+    "page": 186,
+    "knowledgeId": "gs-multidiff-partial",
+    "sections": [
+     {
+      "title": "第一节 多元函数的基本概念",
+      "page": 186
+     },
+     {
+      "title": "第二节 多元函数的微分法",
+      "page": 195
+     },
+     {
+      "title": "第三节 多元函数的极值与最值",
+      "page": 206
+     }
+    ],
+    "knowledgeIds": [
+     "gs-multidiff-partial",
+     "gs-multidiff-extreme"
+    ],
+    "endPage": 212
+   },
+   {
+    "id": "wu-9",
+    "title": "二重积分",
+    "page": 213,
+    "knowledgeId": "gs-multiint-double",
+    "sections": [
+     {
+      "title": "考试内容概要",
+      "page": 213
+     },
+     {
+      "title": "常考题型与典型例题",
+      "page": 215
+     }
+    ],
+    "knowledgeIds": [
+     "gs-multiint-double"
+    ],
+    "endPage": 222
+   },
+   {
+    "id": "wu-10",
+    "title": "无穷级数",
+    "page": 223,
+    "knowledgeId": "gs-series-number",
+    "sections": [
+     {
+      "title": "第一节 常数项级数",
+      "page": 224
+     },
+     {
+      "title": "第二节 幂级数",
+      "page": 232
+     },
+     {
+      "title": "第三节 傅里叶级数",
+      "page": 243
+     }
+    ],
+    "knowledgeIds": [
+     "gs-series-number",
+     "gs-series-power"
+    ],
+    "endPage": 249
+   },
+   {
+    "id": "wu-11",
+    "title": "向量代数与空间解析几何及多元微分学在几何上的应用",
+    "page": 250,
+    "knowledgeId": "gs-vector-vector",
+    "sections": [
+     {
+      "title": "第一节 向量代数",
+      "page": 250
+     },
+     {
+      "title": "第二节 空间平面与直线",
+      "page": 252
+     },
+     {
+      "title": "第三节 曲面与空间曲线",
+      "page": 257
+     },
+     {
+      "title": "第四节 多元微分学在几何上的应用",
+      "page": 260
+     }
+    ],
+    "knowledgeIds": [
+     "gs-vector-vector",
+     "gs-vector-geometry"
+    ],
+    "endPage": 263
+   },
+   {
+    "id": "wu-12",
+    "title": "多元积分学及其应用",
+    "page": 264,
+    "knowledgeId": "gs-multiint-triple",
+    "sections": [
+     {
+      "title": "第一节 三重积分",
+      "page": 264
+     },
+     {
+      "title": "第二节 曲线积分",
+      "page": 269
+     },
+     {
+      "title": "第三节 曲面积分",
+      "page": 277
+     },
+     {
+      "title": "第四节 多元积分应用",
+      "page": 284
+     },
+     {
+      "title": "第五节 场论初步",
+      "page": 288
+     }
+    ],
+    "knowledgeIds": [
+     "gs-multiint-triple",
+     "gs-lineint-line",
+     "gs-lineint-surface"
+    ],
+    "endPage": 307
+   }
+  ],
+  "note": "PDF 页码 = 书内页码 + 13（书内第 1 页 = PDF 第 14 页）。结构来自对 PDF 目录页的 OCR 转录；应用不内置整本扫描件，只保存章节目录、页码与知识点映射，用于定位和做笔记。"
+ },
+ "q660": {
+  "id": "q660-basic-2027",
+  "title": "数学基础过关 660 题·数学一（2027 版，高数篇）",
+  "shortName": "基础过关 660（高数）",
+  "author": "李永乐 等",
+  "publisher": "中国农业出版社",
+  "edition": "2025 年 8 月第 1 版（2027 考研）",
+  "kind": "exercise",
+  "pdfFileName": "《基础过关660》-高数篇.pdf",
+  "pageOffset": 16,
+  "totalPages": 276,
+  "chapters": [
+   {
+    "id": "q660-1",
+    "title": "函数极限连续",
+    "page": 1,
+    "knowledgeId": "gs-limits-function",
+    "sections": [
+     {
+      "title": "填空题",
+      "page": 1,
+      "questionType": "fill",
+      "questionStart": 1,
+      "questionEnd": 17
+     },
+     {
+      "title": "选择题",
+      "page": 55,
+      "questionType": "choice",
+      "questionStart": 161,
+      "questionEnd": 189
+     }
+    ],
+    "knowledgeIds": [
+     "gs-limits-function",
+     "gs-limits-limit",
+     "gs-limits-continuity"
+    ],
+    "endPage": 6
+   },
+   {
+    "id": "q660-2",
+    "title": "导数与微分",
+    "page": 7,
+    "knowledgeId": "gs-diff-derivative",
+    "sections": [
+     {
+      "title": "填空题",
+      "page": 7,
+      "questionType": "fill",
+      "questionStart": 18,
+      "questionEnd": 38
+     },
+     {
+      "title": "选择题",
+      "page": 65,
+      "questionType": "choice",
+      "questionStart": 190,
+      "questionEnd": 213
+     }
+    ],
+    "knowledgeIds": [
+     "gs-diff-derivative"
+    ],
+    "endPage": 13
+   },
+   {
+    "id": "q660-3",
+    "title": "微分中值定理及导数应用",
+    "page": 14,
+    "knowledgeId": "gs-diff-meanvalue",
+    "sections": [
+     {
+      "title": "填空题",
+      "page": 14,
+      "questionType": "fill",
+      "questionStart": 39,
+      "questionEnd": 41
+     },
+     {
+      "title": "选择题",
+      "page": 73,
+      "questionType": "choice",
+      "questionStart": 214,
+      "questionEnd": 225
+     }
+    ],
+    "knowledgeIds": [
+     "gs-diff-meanvalue",
+     "gs-diff-application"
+    ],
+    "endPage": 14
+   },
+   {
+    "id": "q660-4",
+    "title": "不定积分",
+    "page": 15,
+    "knowledgeId": "gs-int-indefinite",
+    "sections": [
+     {
+      "title": "填空题",
+      "page": 15,
+      "questionType": "fill",
+      "questionStart": 42,
+      "questionEnd": 53
+     },
+     {
+      "title": "选择题",
+      "page": 77,
+      "questionType": "choice",
+      "questionStart": 226,
+      "questionEnd": 231
+     }
+    ],
+    "knowledgeIds": [
+     "gs-int-indefinite"
+    ],
+    "endPage": 18
+   },
+   {
+    "id": "q660-5",
+    "title": "定积分与反常积分",
+    "page": 19,
+    "knowledgeId": "gs-int-definite",
+    "sections": [
+     {
+      "title": "填空题",
+      "page": 19,
+      "questionType": "fill",
+      "questionStart": 54,
+      "questionEnd": 74
+     },
+     {
+      "title": "选择题",
+      "page": 79,
+      "questionType": "choice",
+      "questionStart": 232,
+      "questionEnd": 258
+     }
+    ],
+    "knowledgeIds": [
+     "gs-int-definite"
+    ],
+    "endPage": 25
+   },
+   {
+    "id": "q660-6",
+    "title": "定积分的应用",
+    "page": 26,
+    "knowledgeId": "gs-int-application",
+    "sections": [
+     {
+      "title": "填空题",
+      "page": 26,
+      "questionType": "fill",
+      "questionStart": 75,
+      "questionEnd": 80
+     },
+     {
+      "title": "选择题",
+      "page": 88,
+      "questionType": "choice",
+      "questionStart": 259,
+      "questionEnd": 264
+     }
+    ],
+    "knowledgeIds": [
+     "gs-int-application"
+    ],
+    "endPage": 27
+   },
+   {
+    "id": "q660-7",
+    "title": "微分方程",
+    "page": 28,
+    "knowledgeId": "gs-ode-first",
+    "sections": [
+     {
+      "title": "填空题",
+      "page": 28,
+      "questionType": "fill",
+      "questionStart": 81,
+      "questionEnd": 92
+     },
+     {
+      "title": "选择题",
+      "page": 90,
+      "questionType": "choice",
+      "questionStart": 265,
+      "questionEnd": 279
+     }
+    ],
+    "knowledgeIds": [
+     "gs-ode-first",
+     "gs-ode-second"
+    ],
+    "endPage": 31
+   },
+   {
+    "id": "q660-8",
+    "title": "多元函数微分学",
+    "page": 32,
+    "knowledgeId": "gs-multidiff-partial",
+    "sections": [
+     {
+      "title": "填空题",
+      "page": 32,
+      "questionType": "fill",
+      "questionStart": 93,
+      "questionEnd": 101
+     },
+     {
+      "title": "选择题",
+      "page": 95,
+      "questionType": "choice",
+      "questionStart": 280,
+      "questionEnd": 297
+     }
+    ],
+    "knowledgeIds": [
+     "gs-multidiff-partial",
+     "gs-multidiff-extreme"
+    ],
+    "endPage": 34
+   },
+   {
+    "id": "q660-9",
+    "title": "二重积分",
+    "page": 35,
+    "knowledgeId": "gs-multiint-double",
+    "sections": [
+     {
+      "title": "填空题",
+      "page": 35,
+      "questionType": "fill",
+      "questionStart": 102,
+      "questionEnd": 119
+     },
+     {
+      "title": "选择题",
+      "page": 101,
+      "questionType": "choice",
+      "questionStart": 298,
+      "questionEnd": 315
+     }
+    ],
+    "knowledgeIds": [
+     "gs-multiint-double"
+    ],
+    "endPage": 40
+   },
+   {
+    "id": "q660-10",
+    "title": "无穷级数",
+    "page": 41,
+    "knowledgeId": "gs-series-number",
+    "sections": [
+     {
+      "title": "填空题",
+      "page": 41,
+      "questionType": "fill",
+      "questionStart": 120,
+      "questionEnd": 133
+     },
+     {
+      "title": "选择题",
+      "page": 107,
+      "questionType": "choice",
+      "questionStart": 316,
+      "questionEnd": 340
+     }
+    ],
+    "knowledgeIds": [
+     "gs-series-number",
+     "gs-series-power"
+    ],
+    "endPage": 45
+   },
+   {
+    "id": "q660-11",
+    "title": "向量代数与空间解析几何及多元微分学在几何上的应用",
+    "page": 46,
+    "knowledgeId": "gs-vector-vector",
+    "sections": [
+     {
+      "title": "填空题",
+      "page": 46,
+      "questionType": "fill",
+      "questionStart": 134,
+      "questionEnd": 137
+     },
+     {
+      "title": "选择题",
+      "page": 116,
+      "questionType": "choice",
+      "questionStart": 341,
+      "questionEnd": 343
+     }
+    ],
+    "knowledgeIds": [
+     "gs-vector-vector",
+     "gs-vector-geometry"
+    ],
+    "endPage": 46
+   },
+   {
+    "id": "q660-12",
+    "title": "多元积分学及其应用",
+    "page": 47,
+    "knowledgeId": "gs-multiint-triple",
+    "sections": [
+     {
+      "title": "填空题",
+      "page": 47,
+      "questionType": "fill",
+      "questionStart": 138,
+      "questionEnd": 160
+     },
+     {
+      "title": "选择题",
+      "page": 117,
+      "questionType": "choice",
+      "questionStart": 344,
+      "questionEnd": 359
+     }
+    ],
+    "knowledgeIds": [
+     "gs-multiint-triple",
+     "gs-lineint-line",
+     "gs-lineint-surface"
+    ],
+    "endPage": 122
+   }
+  ],
+  "note": "PDF 页码 = 书内页码 + 16（书内第 1 页 = PDF 第 17 页）。填空题 1–160，选择题 161–359，参考答案从书内第 123 页（PDF 第 139 页）开始。题号→页码索引：章首页码与章首题号经 OCR 核对；章内页码按每页题数估算，个别题可能相差 1 页。",
+  "questionPages": {
+   "from": 1,
+   "to": 359,
+   "pages": [
+    1,
+    1,
+    2,
+    2,
+    2,
+    3,
+    3,
+    3,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5,
+    6,
+    6,
+    6,
+    7,
+    7,
+    7,
+    8,
+    8,
+    8,
+    9,
+    9,
+    9,
+    10,
+    10,
+    10,
+    11,
+    11,
+    11,
+    12,
+    12,
+    12,
+    13,
+    13,
+    13,
+    14,
+    14,
+    14,
+    15,
+    15,
+    15,
+    16,
+    16,
+    16,
+    17,
+    17,
+    17,
+    18,
+    18,
+    18,
+    19,
+    19,
+    19,
+    20,
+    20,
+    20,
+    21,
+    21,
+    21,
+    22,
+    22,
+    22,
+    23,
+    23,
+    23,
+    24,
+    24,
+    24,
+    25,
+    25,
+    25,
+    26,
+    26,
+    26,
+    27,
+    27,
+    27,
+    28,
+    28,
+    28,
+    29,
+    29,
+    29,
+    30,
+    30,
+    30,
+    31,
+    31,
+    31,
+    32,
+    32,
+    32,
+    33,
+    33,
+    33,
+    34,
+    34,
+    34,
+    35,
+    35,
+    35,
+    36,
+    36,
+    36,
+    37,
+    37,
+    37,
+    38,
+    38,
+    38,
+    39,
+    39,
+    39,
+    40,
+    40,
+    40,
+    41,
+    41,
+    41,
+    42,
+    42,
+    42,
+    43,
+    43,
+    43,
+    44,
+    44,
+    45,
+    45,
+    45,
+    46,
+    46,
+    46,
+    46,
+    47,
+    47,
+    47,
+    48,
+    48,
+    48,
+    49,
+    49,
+    49,
+    50,
+    50,
+    50,
+    51,
+    51,
+    51,
+    52,
+    52,
+    52,
+    53,
+    53,
+    53,
+    53,
+    53,
+    55,
+    55,
+    55,
+    56,
+    56,
+    56,
+    57,
+    57,
+    57,
+    58,
+    58,
+    58,
+    59,
+    59,
+    60,
+    60,
+    60,
+    61,
+    61,
+    61,
+    62,
+    62,
+    62,
+    63,
+    63,
+    63,
+    64,
+    64,
+    64,
+    65,
+    65,
+    65,
+    66,
+    66,
+    66,
+    67,
+    67,
+    67,
+    68,
+    68,
+    68,
+    69,
+    69,
+    69,
+    70,
+    70,
+    70,
+    71,
+    71,
+    71,
+    72,
+    72,
+    72,
+    73,
+    73,
+    73,
+    74,
+    74,
+    74,
+    75,
+    75,
+    75,
+    76,
+    76,
+    76,
+    77,
+    77,
+    77,
+    78,
+    78,
+    78,
+    79,
+    79,
+    79,
+    80,
+    80,
+    80,
+    81,
+    81,
+    81,
+    82,
+    82,
+    82,
+    83,
+    83,
+    83,
+    84,
+    84,
+    84,
+    85,
+    85,
+    85,
+    86,
+    86,
+    86,
+    87,
+    87,
+    87,
+    88,
+    88,
+    88,
+    89,
+    89,
+    89,
+    90,
+    90,
+    90,
+    91,
+    91,
+    91,
+    92,
+    92,
+    92,
+    93,
+    93,
+    93,
+    94,
+    94,
+    94,
+    95,
+    95,
+    95,
+    96,
+    96,
+    96,
+    97,
+    97,
+    97,
+    98,
+    98,
+    98,
+    99,
+    99,
+    99,
+    100,
+    100,
+    100,
+    101,
+    101,
+    101,
+    102,
+    102,
+    102,
+    103,
+    103,
+    103,
+    104,
+    104,
+    104,
+    105,
+    105,
+    105,
+    106,
+    106,
+    106,
+    107,
+    107,
+    108,
+    108,
+    109,
+    109,
+    109,
+    110,
+    110,
+    110,
+    111,
+    111,
+    111,
+    112,
+    112,
+    112,
+    113,
+    113,
+    113,
+    114,
+    114,
+    114,
+    115,
+    115,
+    115,
+    116,
+    116,
+    116,
+    117,
+    117,
+    117,
+    118,
+    118,
+    118,
+    119,
+    119,
+    119,
+    120,
+    120,
+    120,
+    121,
+    121,
+    121,
+    122
+   ]
+  }
+ }
+}

@@ -8,10 +8,12 @@ import { KnowledgeStatusBadge } from '../components/Badges';
 import { MathText } from '../components/MathText';
 import { Modal, ConfirmDialog } from '../components/Modal';
 import { formatDateTime } from '../lib/date';
+import { BookLibrary } from '../components/BookLibrary';
 
-export function Knowledge() {
+export function Knowledge({ initialTab = 'tree' }: { initialTab?: 'tree' | 'books' }) {
   const { data, saveKnowledge, saveNote, trash, toast } = useApp();
   const { navigate } = useRouter();
+  const [tab, setTab] = useState<'tree' | 'books'>(initialTab);
   const [openParts, setOpenParts] = useState<string[]>(() => KNOWLEDGE_PARTS.map((p) => p.id));
   const [openChapters, setOpenChapters] = useState<string[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -28,6 +30,11 @@ export function Knowledge() {
   // 若从“概念回忆”任务跳转过来，自动选中对应知识点并展开其章节
   React.useEffect(() => {
     try {
+      const wantedTab = sessionStorage.getItem('shujie.knowledgeTab');
+      if (wantedTab === 'tree' || wantedTab === 'books') {
+        sessionStorage.removeItem('shujie.knowledgeTab');
+        setTab(wantedTab);
+      }
       const wanted = sessionStorage.getItem('shujie.selectedKnowledge');
       if (wanted) {
         sessionStorage.removeItem('shujie.selectedKnowledge');
@@ -111,16 +118,26 @@ export function Knowledge() {
     <div>
       <div className="page-head">
         <div>
-          <h1>知识树</h1>
+          <h1>{tab === 'tree' ? '知识树' : '基础篇教材'}</h1>
           <p>
-            按高等数学 / 线性代数 / 概率论与数理统计组织，章节结构来自可编辑的数据。初始分类只是示例，不代表已核验的官方考纲；每个知识点都带有“考纲版本、来源、核验状态”字段，默认“待核对”。
+            {tab === 'tree'
+              ? '按高等数学 / 线性代数 / 概率论与数理统计组织，章节结构来自可编辑的数据。初始分类只是示例，不代表已核验的官方考纲；每个知识点都带有“考纲版本、来源、核验状态”字段，默认“待核对”。'
+              : '《2026 考研数学高等数学·基础篇（武忠祥）》与《数学基础过关 660 题·数学一（高数篇）》的章节目录、页码与知识点映射；可添加笔记、加入任务，或用下方“教材定位对话”按页码/题号定位。'}
           </p>
         </div>
         <div className="row">
-          <input className="input" style={{ width: 220 }} placeholder="搜索知识点/概念/笔记" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="搜索知识点" />
+          <div className="btn-group" role="group" aria-label="知识视图">
+            <button className="btn sm" aria-pressed={tab === 'tree'} onClick={() => setTab('tree')}>知识树</button>
+            <button className="btn sm" aria-pressed={tab === 'books'} onClick={() => setTab('books')}>基础篇教材（2 本）</button>
+          </div>
+          {tab === 'tree' ? <input className="input" style={{ width: 220 }} placeholder="搜索知识点/概念/笔记" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="搜索知识点" /> : null}
         </div>
       </div>
 
+      {tab === 'books' ? <BookLibrary /> : null}
+
+      {tab === 'tree' ? (
+      <>
       <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1fr)' }}>
         {parts.map((part) => {
           const chapters = active.filter((k) => k.partId === part.id && !k.parentId).sort((a, b) => a.order - b.order);
@@ -327,6 +344,20 @@ export function Knowledge() {
         </div>
       )}
 
+      {selected?.bookRefs?.length ? (
+        <div className="card" style={{ marginTop: 12 }}>
+          <h3>教材定位记录（{selected.bookRefs.length}）</h3>
+          <ul className="list-plain">
+            {selected.bookRefs.slice(-6).reverse().map((r) => (
+              <li key={r.id} className="list-item small">
+                {r.label} · {r.chapterTitle}{r.sectionTitle ? ` / ${r.sectionTitle}` : ''}
+                <span className="tiny muted">（{formatDateTime(r.createdAt)}）</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       {editing ? (
         <EditNodeModal
           node={editing}
@@ -379,6 +410,8 @@ export function Knowledge() {
             toast('ok', children.length ? `已连同 ${children.length} 个子知识点一起移入回收站，可在“数据管理 → 回收站”恢复。` : '已移入回收站，可在“数据管理 → 回收站”恢复。');
           }}
         />
+      ) : null}
+      </>
       ) : null}
     </div>
   );

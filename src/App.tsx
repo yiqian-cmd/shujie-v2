@@ -27,15 +27,15 @@ interface NavItem {
 }
 
 const PRIMARY_NAV: NavItem[] = [
-  { route: 'home', label: '今日', ico: '◎', title: '今日学习工作台' },
-  { route: 'knowledge', label: '知识树', ico: '⌘', title: '知识树' },
-  { route: 'practice', label: '做题', ico: '✎', title: '做题工作台' },
+  { route: 'home', label: '今日计划', ico: '◎', title: '今日学习工作台' },
   { route: 'review', label: '复习', ico: '↻', title: '复习队列' },
+  { route: 'practice', label: '做题', ico: '✎', title: '做题工作台' },
   { route: 'photos', label: '拍照解析', ico: '▣', title: '拍照解析：卡点·知识点·题目归纳' },
-  { route: 'stats', label: '统计', ico: '▤', title: '统计与周复盘' },
 ];
 
 const SECONDARY_NAV: NavItem[] = [
+  { route: 'knowledge', label: '知识树 · 基础篇教材', ico: '⌘', title: '知识树与基础篇教材' },
+  { route: 'stats', label: '统计与周复盘', ico: '▤', title: '统计与周复盘' },
   { route: 'formulas', label: '公式回忆', ico: 'ƒ', title: '公式与定理主动回忆' },
   { route: 'history', label: '历史作答', ico: '≡', title: '历史作答' },
   { route: 'notes', label: '笔记', ico: '✎', title: '笔记与搜索' },
@@ -48,12 +48,10 @@ const SECONDARY_NAV: NavItem[] = [
 ];
 
 const MOBILE_NAV: NavItem[] = [
-  { route: 'home', label: '今日', ico: '◎', title: '今日' },
-  { route: 'knowledge', label: '知识树', ico: '⌘', title: '知识树' },
-  { route: 'practice', label: '做题', ico: '✎', title: '做题' },
+  { route: 'home', label: '今日计划', ico: '◎', title: '今日计划' },
   { route: 'review', label: '复习', ico: '↻', title: '复习' },
+  { route: 'practice', label: '做题', ico: '✎', title: '做题' },
   { route: 'photos', label: '拍照', ico: '▣', title: '拍照解析' },
-  { route: 'stats', label: '统计', ico: '▤', title: '统计' },
 ];
 
 function applyTheme(theme: 'light' | 'dark') {
@@ -75,7 +73,7 @@ function Shell() {
   const { ready, error, data, storageWarning } = useApp();
   const { route, navigate } = useRouter();
   const [theme, setTheme] = useState<'light' | 'dark'>(() => currentTheme());
-  const [mobileMore, setMobileMore] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   useEffect(() => {
     if (!document.documentElement.dataset.theme) applyTheme(theme);
@@ -115,7 +113,7 @@ function Shell() {
   const renderPage = () => {
     switch (route.name) {
       case 'home': return <Home />;
-      case 'knowledge': return <Knowledge />;
+      case 'knowledge': return <Knowledge initialTab={route.tab} />;
       case 'practice': return <Practice />;
       case 'review': return <Review />;
       case 'formulas': return <Formulas />;
@@ -145,8 +143,10 @@ function Shell() {
       navigate({ name: 'practice', questionId: exists ? last : 'demo-gs-indef-1', mode: exists ? 'retry' : 'first' });
     }
     else navigate({ name } as Route);
-    setMobileMore(false);
+    setMoreOpen(false);
   };
+
+  const secondaryActive = SECONDARY_NAV.some((n) => isActive(n.route));
 
   return (
     <div className="app-shell">
@@ -175,24 +175,15 @@ function Shell() {
             ))}
           </ul>
         </nav>
-        <nav aria-label="工具导航" style={{ marginTop: 6 }}>
-          <div className="tiny muted" style={{ padding: '4px 10px' }}>工具与数据</div>
-          <ul className="nav-list">
-            {SECONDARY_NAV.map((item) => (
-              <li key={item.route}>
-                <a
-                  className="nav-item"
-                  href={`#/${item.route}`}
-                  aria-current={isActive(item.route) ? 'page' : undefined}
-                  onClick={(e) => { e.preventDefault(); go(item.route); }}
-                >
-                  <span className="nav-ico" aria-hidden="true">{item.ico}</span>
-                  <span>{item.label}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <button
+          className="nav-item"
+          onClick={() => setMoreOpen(true)}
+          style={{ marginTop: 6 }}
+          aria-haspopup="dialog"
+        >
+          <span className="nav-ico" aria-hidden="true">⋯</span>
+          <span>更多功能{secondaryActive ? ' · 当前页面' : ''}</span>
+        </button>
         <div className="sidebar-foot">
           <button
             className="btn sm"
@@ -242,18 +233,18 @@ function Shell() {
             <span>{item.label}</span>
           </a>
         ))}
-        <button className="nav-item" onClick={() => setMobileMore(true)} aria-label="更多功能">
+        <button className="nav-item" onClick={() => setMoreOpen(true)} aria-label="更多功能">
           <span className="nav-ico" aria-hidden="true">⋯</span>
           <span>更多</span>
         </button>
       </nav>
 
-      {mobileMore ? (
-        <div className="modal-backdrop" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setMobileMore(false); }}>
+      {moreOpen ? (
+        <div className="modal-backdrop" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setMoreOpen(false); }}>
           <div className="modal" role="dialog" aria-modal="true" aria-label="更多功能">
             <div className="modal-head">
               <h2>更多功能</h2>
-              <button className="btn sm ghost" onClick={() => setMobileMore(false)}>关闭</button>
+              <button className="btn sm ghost" onClick={() => setMoreOpen(false)}>关闭</button>
             </div>
             <div className="stack-sm">
               {SECONDARY_NAV.map((item) => (
@@ -261,6 +252,7 @@ function Shell() {
                   key={item.route}
                   className="nav-item"
                   href={`#/${item.route}`}
+                  aria-current={isActive(item.route) ? 'page' : undefined}
                   onClick={(e) => { e.preventDefault(); go(item.route); }}
                 >
                   <span className="nav-ico" aria-hidden="true">{item.ico}</span>

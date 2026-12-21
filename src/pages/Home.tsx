@@ -10,9 +10,10 @@ import { Modal, ConfirmDialog } from '../components/Modal';
 import { MathText } from '../components/MathText';
 import { useNow } from '../state/useNow';
 import { ManualTaskModal } from '../components/ManualEntry';
+import { planNextDayFromCards } from '../lib/photoPlan';
 
 export function Home() {
-  const { data, saveTasks, saveTask, updateSettings, setMeta, toast, reload } = useApp();
+  const { data, saveTasks, saveTask, saveQuestion, saveReview, saveKnowledge, saveImageCard, updateSettings, setMeta, toast, reload } = useApp();
   const { navigate } = useRouter();
   const now = useNow(30000);
   const today = todayStr(new Date(now));
@@ -44,6 +45,40 @@ export function Home() {
     [data.tasks, today],
   );
   const summary = summarizeDay(todayTasks);
+  const tomorrow = addDaysStr(today, 1);
+  const unplannedPhotoCards = useMemo(
+    () => data.imageCards.filter((c) => !c.deletedAt && c.analysis && c.source !== 'demo' && c.autoPlanDate !== tomorrow),
+    [data.imageCards, tomorrow],
+  );
+  const tomorrowTasks = useMemo(() => data.tasks.filter((t) => t.date === tomorrow && !t.deletedAt), [data.tasks, tomorrow]);
+  const [photoPlanning, setPhotoPlanning] = useState(false);
+
+  const planTomorrowFromPhotos = async () => {
+    setPhotoPlanning(true);
+    try {
+      const plan = planNextDayFromCards({
+        cards: unplannedPhotoCards,
+        existingQuestions: data.questions,
+        knowledge: data.knowledge,
+        existingTasks: data.tasks,
+        existingReviews: data.reviews,
+        includeConceptRecall: true,
+        now: Date.now(),
+      });
+      for (const q of plan.questions) await saveQuestion(q);
+      for (const r of plan.reviews) await saveReview(r);
+      if (plan.tasks.length > 0) await saveTasks(plan.tasks);
+      for (const c of plan.updatedCards) await saveImageCard(c);
+      for (const act of plan.knowledgeNextActions) {
+        const node = data.knowledge.find((k) => k.id === act.id);
+        if (node) await saveKnowledge({ ...node, nextAction: act.nextAction, updatedAt: Date.now() });
+      }
+      toast(plan.tasks.length > 0 ? 'ok' : 'info', plan.summary);
+      await reload();
+    } finally {
+      setPhotoPlanning(false);
+    }
+  };
 
   const dueReviews = useMemo(
     () => data.reviews.filter((r) => !r.deletedAt && !r.archived && r.dueDate <= today),
@@ -248,6 +283,25 @@ export function Home() {
       {notes.length > 0 ? (
         <div className="stack-sm" style={{ marginBottom: 12 }}>
           {notes.map((n, i) => <div className="notice info" key={i}>{n}</div>)}
+        </div>
+      ) : null}
+      {unplannedPhotoCards.length > 0 ? (
+        <div className="notice warn" style={{ marginBottom: 12 }}>
+          <div className="row-between">
+            <span>
+              今天有 {unplannedPhotoCards.length} 张拍照解析尚未生成明日计划；明天已有 {tomorrowTasks.length} 项任务。
+            </span>
+            <div className="row">
+              <button className="btn sm primary" onClick={planTomorrowFromPhotos} disabled={photoPlanning}>
+                {photoPlanning ? '正在生成…' : '生成明日题与复习计划'}
+              </button>
+              <button className="btn sm ghost" onClick={() => navigate({ name: 'photos' })}>去拍照解析</button>
+            </div>
+          </div>
+        </div>
+      ) : tomorrowTasks.length > 0 ? (
+        <div className="notice info small" style={{ marginBottom: 12 }}>
+          已为明天（{tomorrow}）安排 {tomorrowTasks.length} 项任务（来自拍照解析或手动添加）。
         </div>
       ) : null}
 

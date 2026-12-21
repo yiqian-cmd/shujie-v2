@@ -2,6 +2,8 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import type {
   AiSettings,
   Attempt,
+  BookChatMessage,
+  BookRecord,
   ExamAttempt,
   FormulaCard,
   ImageCard,
@@ -36,6 +38,8 @@ export interface AppData {
   papers: Paper[];
   exams: ExamAttempt[];
   weekly: WeeklyReview[];
+  books: BookRecord[];
+  chatMessages: BookChatMessage[];
 }
 
 export interface Toast {
@@ -64,6 +68,9 @@ interface AppContextValue {
   savePaper: (p: Paper) => Promise<void>;
   saveExam: (e: ExamAttempt) => Promise<void>;
   saveWeekly: (w: WeeklyReview) => Promise<void>;
+  saveBook: (b: BookRecord) => Promise<void>;
+  saveBooks: (books: BookRecord[]) => Promise<void>;
+  saveChat: (messages: BookChatMessage[]) => Promise<void>;
   trash: (store: string, id: string) => Promise<void>;
   restore: (store: string, id: string) => Promise<void>;
   hardDelete: (store: string, id: string) => Promise<void>;
@@ -95,6 +102,8 @@ const EMPTY_DATA: AppData = {
   papers: [],
   exams: [],
   weekly: [],
+  books: [],
+  chatMessages: [],
 };
 
 const KEY_STORAGE = 'shujie.apiKey';
@@ -111,7 +120,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const reload = useCallback(async () => {
     const db = await getDB();
-    const [profile, settings, knowledge, questions, attempts, reviews, tasks, formulas, notes, imageCards, images, papers, exams, weekly] = await Promise.all([
+    const [profile, settings, knowledge, questions, attempts, reviews, tasks, formulas, notes, imageCards, images, papers, exams, weekly, books, chatRec] = await Promise.all([
       dbGet<Profile>('profile', 'profile'),
       dbGet<Settings>('settings', 'settings'),
       db.getAll('knowledge'),
@@ -126,6 +135,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       db.getAll('papers'),
       db.getAll('exams'),
       db.getAll('weekly'),
+      db.getAll('books'),
+      dbGet<{ id: string; messages: BookChatMessage[] }>('chat', 'main'),
     ]);
     setData({
       profile,
@@ -142,6 +153,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       papers,
       exams,
       weekly,
+      books,
+      chatMessages: chatRec?.messages ?? [],
     });
   }, []);
 
@@ -224,6 +237,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const arrKey = ({
           questions: 'questions', attempts: 'attempts', reviews: 'reviews', tasks: 'tasks', knowledge: 'knowledge',
           formulas: 'formulas', notes: 'notes', imageCards: 'imageCards', images: 'images', papers: 'papers', exams: 'exams', weekly: 'weekly',
+          books: 'books',
         } as Record<string, keyof AppData>)[store];
         if (!arrKey) return prev;
         const arr = prev[arrKey] as unknown as T[];
@@ -247,6 +261,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const saveExam = useCallback(makeSaver<ExamAttempt>('exams'), [guard]);
   const saveWeekly = useCallback(makeSaver<WeeklyReview>('weekly'), [guard]);
   const saveKnowledge = useCallback(makeSaver<KnowledgeNode>('knowledge'), [guard]);
+  const saveBook = useCallback(makeSaver<BookRecord>('books'), [guard]);
+
+  const saveBooks = useCallback(async (items: BookRecord[]) => {
+    await guard(async () => {
+      for (const b of items) await dbPut('books', b);
+      setData((prev) => {
+        const map = new Map(prev.books.map((b) => [b.id, b]));
+        for (const b of items) map.set(b.id, b);
+        return { ...prev, books: Array.from(map.values()) };
+      });
+    });
+  }, [guard]);
+
+  const saveChat = useCallback(async (messages: BookChatMessage[]) => {
+    await guard(async () => {
+      await dbPut('chat', { id: 'main', messages });
+      setData((prev) => ({ ...prev, chatMessages: messages }));
+    });
+  }, [guard]);
 
   const saveTasks = useCallback(async (items: Task[]) => {
     await guard(async () => {
@@ -314,11 +347,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     ready, error, data, reload,
     setProfile, updateSettings, saveQuestion, saveAttempt, saveReview, saveTask, saveTasks,
     saveKnowledge, saveFormula, saveNote, saveImageCard, saveImage, savePaper, saveExam, saveWeekly,
+    saveBook, saveBooks, saveChat,
     trash, restore, hardDelete, setMeta, getMeta, toast, toasts, dismissToast,
     apiKey, setApiKey, savedKey, saveKeyPersistently, storageWarning,
   }), [
     ready, error, data, reload, setProfile, updateSettings, saveQuestion, saveAttempt, saveReview, saveTask, saveTasks,
     saveKnowledge, saveFormula, saveNote, saveImageCard, saveImage, savePaper, saveExam, saveWeekly,
+    saveBook, saveBooks, saveChat,
     trash, restore, hardDelete, setMeta, getMeta, toast, toasts, dismissToast, apiKey, setApiKey, savedKey, saveKeyPersistently, storageWarning,
   ]);
 
