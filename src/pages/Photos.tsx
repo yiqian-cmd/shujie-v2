@@ -260,10 +260,10 @@ export function Photos() {
       schemaVersion: AI_IMAGE_SCHEMA_VERSION,
       imageKind: preview.imageKind,
       summary: preview.summary,
-      stuckPoints: preview.stuckPoints,
+      stuckPoints: preview.imageKind === 'note' ? [] : preview.stuckPoints,
       knowledgeSummary: preview.knowledgeSummary,
       problems: preview.problems,
-      errorCauses: preview.errorCauses,
+      errorCauses: preview.imageKind === 'note' ? [] : preview.errorCauses,
       nextActions: preview.nextActions,
       uncertainties: preview.uncertainties,
       source: 'ai',
@@ -612,7 +612,25 @@ export function Photos() {
                     </div>
                   </div>
                   <div className="row">
-                    <span className="badge accent">识别为：{typeLabel(preview.imageKind)}</span>
+                    <span className="tiny muted">识别为：</span>
+                    <select
+                      className="select"
+                      style={{ minHeight: 30, padding: '2px 6px', width: 'auto' }}
+                      aria-label="预览识别类型（可手动修正）"
+                      value={preview.imageKind}
+                      onChange={(e) => {
+                        const next = e.target.value as ImageKind;
+                        setPreview({
+                          ...preview,
+                          imageKind: next,
+                          ...(next === 'note' ? { stuckPoints: [], errorCauses: [] } : {}),
+                        });
+                      }}
+                    >
+                      <option value="note">学习笔记（不生成卡点/错因）</option>
+                      <option value="mistake">错题/做题过程</option>
+                      <option value="mixed">笔记与错题混合</option>
+                    </select>
                     <span className="tiny muted">
                       {preview.imageKind === 'note' ? '学习笔记：只生成总结与学习计划，不生成“卡住的部分/错因”。' : '错题/混合：总结错因并生成订正、重做与变式计划。'}
                     </span>
