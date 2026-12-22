@@ -45,6 +45,7 @@ export function planNextDayFromCards(input: PhotoPlanInput): PhotoPlanResult {
   );
   const existingReviewQ = new Set(input.existingReviews.filter((r) => !r.deletedAt).map((r) => r.questionId));
   const knowledgeSet = new Set<string>();
+  const noteTaskTitles = new Map<string, string>();
   let taskOrder = input.existingTasks.filter((t) => !t.deletedAt && t.date === date).reduce((m, t) => Math.max(m, t.order), -1) + 1;
 
   const pushTask = (partial: Omit<Task, 'id' | 'order' | 'createdAt' | 'updatedAt' | 'done' | 'skipped' | 'generated' | 'mode' | 'date'> & { mode?: Task['mode'] }) => {
@@ -71,6 +72,7 @@ export function planNextDayFromCards(input: PhotoPlanInput): PhotoPlanResult {
     if (card.deletedAt || !card.analysis) continue;
     if (card.autoPlanDate === date) continue;
     const a = card.analysis;
+    const kind = card.cardType === 'mistake' || card.cardType === 'mixed' || card.cardType === 'note' ? card.cardType : a.imageKind ?? 'mixed';
     const linkedQuestionIds = [...card.linkedQuestionIds];
     const newQuestionIds: string[] = [];
     const newReviewIds: string[] = [];
@@ -123,14 +125,25 @@ export function planNextDayFromCards(input: PhotoPlanInput): PhotoPlanResult {
         existingReviewQ.add(qid);
       }
 
-      const type = card.cardType === 'mistake' ? 'error_redo' : 'basic_practice';
+      const type = kind === 'mistake' ? 'error_redo' : 'basic_practice';
       pushTask({
-        title: `${card.cardType === 'mistake' ? '明日重做' : '明日基础题'}：${stem.replace(/\s+/g, ' ').slice(0, 26)}`,
+        title: `${kind === 'mistake' ? '明日重做' : '明日基础题'}：${stem.replace(/\s+/g, ' ').slice(0, 26)}`,
         type,
         estimatedMinutes: Math.max(3, Math.min(p.estimatedMinutes ?? 5, 15)),
         knowledgeIds: q.knowledgeIds,
         questionId: qid,
         reviewItemId: newReviewIds[newReviewIds.length - 1],
+        mode: 'manual',
+      });
+    }
+
+    // 纯笔记且没有关联知识点：也按笔记内容生成一条“回顾笔记”任务
+    if (kind === 'note' && a.problems.length === 0 && !card.knowledgeId) {
+      pushTask({
+        title: `笔记回顾：${(a.summary || card.caption || '复习这页笔记').replace(/\s+/g, ' ').slice(0, 26)}`,
+        type: 'concept_recall',
+        estimatedMinutes: 10,
+        knowledgeIds: card.knowledgeId ? [card.knowledgeId] : [],
         mode: 'manual',
       });
     }
@@ -144,6 +157,9 @@ export function planNextDayFromCards(input: PhotoPlanInput): PhotoPlanResult {
         if (action && kn.nextAction !== action) knowledgeNextActions.push({ id: kid, nextAction: action });
       }
     }
+    if (kind === 'note' && a.problems.length === 0 && card.knowledgeId) {
+      noteTaskTitles.set(card.knowledgeId, `笔记回顾：${(a.summary || card.caption || '复习这页笔记').replace(/\s+/g, ' ').slice(0, 26)}`);
+    }
 
     updatedCards.push({ ...card, autoPlanDate: date, autoPlanTaskIds: [...(card.autoPlanTaskIds ?? []), ...tasks.filter((t) => newQuestionIds.includes(t.questionId ?? '')).map((t) => t.id)], autoPlanReviewIds: [...(card.autoPlanReviewIds ?? []), ...newReviewIds], updatedAt: now });
   }
@@ -152,7 +168,7 @@ export function planNextDayFromCards(input: PhotoPlanInput): PhotoPlanResult {
     for (const kid of knowledgeSet) {
       const title = knowledgeTitle.get(kid) ?? kid;
       pushTask({
-        title: `概念/定理条件回忆：${title}`,
+        title: noteTaskTitles.get(kid) ?? `概念/定理条件回忆：${title}`,
         type: 'concept_recall',
         estimatedMinutes: 8,
         knowledgeIds: [kid],

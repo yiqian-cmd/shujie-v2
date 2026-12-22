@@ -90,7 +90,8 @@ $.questions[0].solution  solution 必须是非空字符串
 ```json
 {
   "schemaVersion": "shujie.ai.image-analysis.v1",
-  "summary": "1–3 句整体概述",
+  "imageKind": "note | mistake | mixed",
+  "summary": "1–3 句整体概述（笔记写这页讲了什么；错题写错在哪、正确思路）",
   "stuckPoints": [{ "title": "卡点标题", "detail": "为什么卡住/缺少什么", "evidence": "图片中的依据（可选）" }],
   "knowledgeSummary": [{
     "title": "知识点名称",
@@ -110,7 +111,7 @@ $.questions[0].solution  solution 必须是非空字符串
     "estimatedMinutes": 5
   }],
   "errorCauses": ["不会选择方法"],
-  "nextActions": ["下一步具体行动"],
+  "nextActions": ["下一步学习计划（根据图片内容给出）"],
   "uncertainties": ["无法确认的内容"]
 }
 ```
@@ -118,6 +119,10 @@ $.questions[0].solution  solution 必须是非空字符串
 校验要点：
 
 - `summary` 非空字符串；`stuckPoints`、`knowledgeSummary`、`problems` 必须是数组（没有内容用 `[]`）；
+- `imageKind` 根据图片**实际内容**判断：`note`（学习笔记）/ `mistake`（错题/做题过程）/ `mixed`（笔记与错题混合）。上传时的照片类型只作参考，保存解析后会以 `imageKind` 写回卡片类型；
+- **如果 `imageKind` 为 `note`：校验/保存时会强制清空 `stuckPoints` 与 `errorCauses`（并给出警告）**，笔记不生成“卡住的部分/错因”；`summary` 写这页笔记的总结，`nextActions` 写与笔记内容匹配的学习计划；
+- 旧版本 JSON 没有 `imageKind` 时，按内容推断（有卡点/错因或错题描述 → `mistake`，否则 `note`）并给出警告；
+- `imageKind = mistake` 时 `stuckPoints` 最多描述真正出错/卡住的部分，`errorCauses` 从 12 个预设错因中选择；
 - 每个卡点必须有字符串 `title`、`detail`；
 - 每条知识点总结必须有字符串 `title` 与字符串数组 `points`；
 - 每道题必须有字符串 `stem`、`method`、`note`，`type` 不在四种题型内时按 `fill` 处理；

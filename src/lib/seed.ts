@@ -104,10 +104,12 @@ export async function ensureSeeded(now: number = Date.now()): Promise<{ seededNo
         updatedAt: now,
         linkedNoteIds: [],
         linkedQuestionIds: [],
-        status: 'analyzed',
-        source: 'demo' as const,
-        analysis: {
-          schemaVersion: 'shujie.ai.image-analysis.v1',
+          status: 'analyzed',
+          source: 'demo' as const,
+          cardType: 'mixed' as const,
+          analysis: {
+            schemaVersion: 'shujie.ai.image-analysis.v1',
+            imageKind: 'mixed' as const,
           summary:
             '图片记录了不定积分中分部积分的推导：∫x e^x dx=(x−1)e^x+C；用户卡在“u 与 dv 如何选择”，以及遇到 x·ln x 时如何迁移方法。',
           stuckPoints: [

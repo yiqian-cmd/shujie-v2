@@ -353,6 +353,7 @@ try {
     await clickText('校验并预览');
     await sleep(600);
     if (!(await waitFor(`document.body.innerText.includes('解析预览（未保存）')`, 5000))) throw new Error('无 API 预览未出现');
+    if (!(await waitFor(`document.body.innerText.includes('识别为：')`, 3000))) throw new Error('解析预览未显示自动识别的图片类型');
     await shot('14c-photos-preview.png');
     await clickText('保存（写入知识树 + 明日计划）');
     await sleep(1500);

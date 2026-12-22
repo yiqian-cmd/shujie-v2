@@ -16,7 +16,7 @@ import {
   AI_FLAGS,
   NOTE_KINDS,
 } from '../types';
-import type { AnswerSpec, Attempt, ErrorCause, HintSet, Question, QuestionOption, QuestionType, Task, VerifyStatus, AiFlag } from '../types';
+import type { AnswerSpec, Attempt, ErrorCause, HintSet, ImageKind, Question, QuestionOption, QuestionType, Task, VerifyStatus, AiFlag } from '../types';
 
 export interface ValidationResult<T> {
   ok: boolean;
@@ -514,6 +514,8 @@ export function dedupeKey(q: { stem: string; type: string }): string {
 // ───────────── AI 图片解析结果校验 ─────────────
 export interface ImageAnalysisDraft {
   schemaVersion: string;
+  /** 根据图片实际内容判断的类型（note / mistake / mixed） */
+  imageKind: ImageKind;
   summary: string;
   stuckPoints: { title: string; detail: string; evidence?: string }[];
   knowledgeSummary: { title: string; points: string[]; formulas?: string[]; conditions?: string[] }[];
@@ -596,18 +598,45 @@ export function parseImageAnalysis(raw: unknown): { ok: boolean; issues: Validat
   }
   const nextActions = asStringArray(raw.nextActions);
   const uncertainties = asStringArray(raw.uncertainties);
-  if (stuckPoints.length === 0) warnings.push('未识别到明确的卡点；可手动补充。');
+  // 图片类型：优先使用模型按图片内容判断的 imageKind；旧版本/旧提示词没有该字段时按内容推断
+  let imageKind: ImageKind;
+  if (raw.imageKind === 'note' || raw.imageKind === 'mistake' || raw.imageKind === 'mixed') {
+    imageKind = raw.imageKind;
+  } else {
+    const looksLikeMistake =
+      (Array.isArray(raw.errorCauses) && raw.errorCauses.length > 0) ||
+      stuckPoints.length > 0 ||
+      (problems.length > 0 && /错|误|批改|订正|卡住|不会|卡在/.test(String(summary)));
+    imageKind = looksLikeMistake ? 'mistake' : 'note';
+    warnings.push(`图片没有提供 imageKind，已按内容推断为“${imageKind === 'note' ? '学习笔记' : '错题'}”。`);
+  }
+  // 硬性要求：学习笔记不生成“卡住的部分”与“错因”
+  let effectiveStuck = stuckPoints;
+  let effectiveErrorCauses = errorCauses;
+  if (imageKind === 'note') {
+    if (stuckPoints.length > 0) {
+      warnings.push('图片判定为学习笔记：已忽略 stuckPoints（笔记不生成“卡住的部分”）。');
+      effectiveStuck = [];
+    }
+    if (errorCauses.length > 0) {
+      warnings.push('图片判定为学习笔记：已忽略 errorCauses（笔记不记录错因）。');
+      effectiveErrorCauses = [];
+    }
+  } else if (stuckPoints.length === 0) {
+    warnings.push('未识别到明确的卡点；可手动补充。');
+  }
   if (issues.length === 0) {
     return {
       ok: true,
       issues,
       value: {
         schemaVersion: AI_IMAGE_SCHEMA_VERSION,
+        imageKind,
         summary: summary as string,
-        stuckPoints,
+        stuckPoints: effectiveStuck,
         knowledgeSummary,
         problems,
-        errorCauses,
+        errorCauses: effectiveErrorCauses,
         nextActions,
         uncertainties,
         warnings,

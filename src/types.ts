@@ -471,6 +471,9 @@ export interface StuckPoint {
   evidence?: string;
 }
 
+/** 图片内容类型：学习笔记 / 错题（做题过程）/ 混合 */
+export type ImageKind = 'note' | 'mistake' | 'mixed';
+
 export interface KnowledgeSummaryItem {
   title: string;
   points: string[];
@@ -492,6 +495,8 @@ export interface AnalyzedProblem {
 
 export interface ImageAnalysis {
   schemaVersion: string;
+  /** 根据图片内容判断的类型：学习笔记 / 错题（做题过程）/ 混合；旧数据可能没有 */
+  imageKind?: ImageKind;
   summary: string;
   stuckPoints: StuckPoint[];
   knowledgeSummary: KnowledgeSummaryItem[];
@@ -524,8 +529,8 @@ export interface ImageCard {
   autoPlanNote?: string;
   autoWriteAt?: number;
   source?: 'upload' | 'demo' | 'book';
-  /** 图片类型：笔记 / 错题 / 混合；用于解析提示与明日计划 */
-  cardType?: 'note' | 'mistake' | 'mixed';
+  /** 图片类型：笔记 / 错题 / 混合；上传时可留空自动判断，解析后以图片内容识别结果为准 */
+  cardType?: ImageKind | 'auto';
 }
 
 // ───────────────────────── 教材索引与对话定位 ─────────────────────────

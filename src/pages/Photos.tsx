@@ -17,6 +17,7 @@ import {
   ERROR_CAUSES,
   QUESTION_TYPES,
   type ErrorCause,
+  type ImageKind,
   type ImageAnalysis,
   type ImageCard,
   type Question,
@@ -39,7 +40,7 @@ export function Photos() {
   const { navigate } = useRouter();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [caption, setCaption] = useState('');
-  const [cardType, setCardType] = useState<'note' | 'mistake' | 'mixed'>('note');
+  const [cardType, setCardType] = useState<'note' | 'mistake' | 'mixed' | 'auto'>('auto');
   const [linkKnowledgeId, setLinkKnowledgeId] = useState<string>('gs-int-indefinite');
   const [hintText, setHintText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -62,10 +63,11 @@ export function Photos() {
   );
   const selected = selectedId ? cards.find((c) => c.id === selectedId) : undefined;
   const selectedImage = selected ? data.images.find((i) => i.id === selected.imageId) : undefined;
+  const selectedKind = selected?.analysis?.imageKind ?? (selected?.cardType && selected.cardType !== 'auto' ? selected.cardType : undefined);
   const aiReady = !!data.settings.ai.baseUrl && !!data.settings.ai.model;
   const visionReady = aiReady && data.settings.ai.supportsVision && !!apiKey;
   const knowledge = data.knowledge.filter((k) => !k.deletedAt);
-  const typeLabel = (t?: string) => (t === 'mistake' ? '错题' : t === 'mixed' ? '笔记与错题' : '笔记');
+  const typeLabel = (t?: string) => (t === 'mistake' ? '错题' : t === 'mixed' ? '笔记与错题' : t === 'note' ? '学习笔记' : '自动识别');
 
   // 默认选中最近一张卡
   useEffect(() => {
@@ -84,7 +86,7 @@ export function Photos() {
         caption.trim() || `${typeLabel(cardType)} ${new Date(now).toLocaleString('zh-CN')}`,
         linkKnowledgeId || undefined,
       );
-      await saveImageCard({ ...card, cardType, updatedAt: now });
+      await saveImageCard({ ...card, cardType: cardType === 'auto' ? undefined : cardType, updatedAt: now });
       lastId = card.id;
     }
     await reload();
@@ -168,6 +170,8 @@ export function Photos() {
   const applyAnalysis = async (card: ImageCard, analysis: ImageAnalysis) => {
     const updated = await saveImageAnalysis(card.id, analysis);
     let cardAfter: ImageCard = updated ?? { ...card, analysis, status: 'analyzed' };
+    // 以图片内容识别出的类型为准（上传时的“自动判断”或手动选择只作参考）
+    if (analysis.imageKind) cardAfter = { ...cardAfter, cardType: analysis.imageKind };
     cardAfter = await writeAnalysisToKnowledge(cardAfter, analysis);
     await saveImageCard(cardAfter);
     setPreview(null);
@@ -254,6 +258,7 @@ export function Photos() {
     if (!selected || !preview) return;
     const analysis: ImageAnalysis = {
       schemaVersion: AI_IMAGE_SCHEMA_VERSION,
+      imageKind: preview.imageKind,
       summary: preview.summary,
       stuckPoints: preview.stuckPoints,
       knowledgeSummary: preview.knowledgeSummary,
@@ -422,7 +427,8 @@ export function Photos() {
     }
   };
 
-  const types: { value: 'note' | 'mistake' | 'mixed'; label: string }[] = [
+  const types: { value: 'auto' | 'note' | 'mistake' | 'mixed'; label: string }[] = [
+    { value: 'auto', label: '自动判断（推荐，按图片内容识别）' },
     { value: 'note', label: '学习笔记' },
     { value: 'mistake', label: '错题/做题过程' },
     { value: 'mixed', label: '笔记与错题' },
@@ -433,7 +439,7 @@ export function Photos() {
       <div className="page-head">
         <div>
           <h1>拍照解析</h1>
-          <p>拍照/上传学习笔记或错题 → 解析卡点与知识点 → 自动对应知识树，并生成明天的题与复习计划。</p>
+          <p>拍照/上传笔记或错题 → 自动判断是笔记还是错题、生成对应的总结与学习计划 → 写入知识树，并生成明天的题与复习计划。</p>
         </div>
       </div>
 
@@ -448,8 +454,8 @@ export function Photos() {
         <div className="row" style={{ alignItems: 'flex-end' }}>
           <ImageUpload onUploaded={onUploaded} label="拍照/选择图片" capture multiple />
           <div className="field" style={{ flex: '1 1 160px' }}>
-            <label htmlFor="photo-type" className="tiny muted">照片类型</label>
-            <select id="photo-type" className="select" value={cardType} onChange={(e) => setCardType(e.target.value as 'note' | 'mistake' | 'mixed')}>
+            <label htmlFor="photo-type" className="tiny muted">照片类型（参考，最终按图片内容判断）</label>
+            <select id="photo-type" className="select" value={cardType} onChange={(e) => setCardType(e.target.value as 'note' | 'mistake' | 'mixed' | 'auto')}>
               {types.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
             </select>
           </div>
@@ -605,6 +611,12 @@ export function Photos() {
                       <button className="btn sm ghost" onClick={() => setPreview(null)}>放弃</button>
                     </div>
                   </div>
+                  <div className="row">
+                    <span className="badge accent">识别为：{typeLabel(preview.imageKind)}</span>
+                    <span className="tiny muted">
+                      {preview.imageKind === 'note' ? '学习笔记：只生成总结与学习计划，不生成“卡住的部分/错因”。' : '错题/混合：总结错因并生成订正、重做与变式计划。'}
+                    </span>
+                  </div>
                   <AnalysisView draft={preview} />
                 </div>
               ) : null}
@@ -619,7 +631,9 @@ export function Photos() {
                     <button className="btn sm" onClick={() => generateVariants(selected)} disabled={variantBusy || !aiReady}>
                       {variantBusy ? '正在生成…' : 'AI 生成 2 道变式题（明日）'}
                     </button>
-                    <button className="btn sm" onClick={() => addToMistakeList(selected)}>写入易错清单</button>
+                    {selectedKind !== 'note' && selected.analysis.errorCauses.length > 0 ? (
+                      <button className="btn sm" onClick={() => addToMistakeList(selected)}>写入易错清单</button>
+                    ) : null}
                     <button className="btn sm" onClick={() => importAllProblems(selected)}>全部导入为题目</button>
                     <button
                       className="btn sm ghost"
@@ -637,8 +651,8 @@ export function Photos() {
                       查看对应知识点
                     </button>
                   </div>
-                  <AnalysisView draft={selected.analysis} />
-                  {selected.autoWriteAt ? <div className="tiny muted">解析结果已自动写入对应知识点的用户笔记与“下一步行动”，并记录到笔记与易错清单。</div> : null}
+                  <AnalysisView draft={selected.analysis} fallbackKind={selected.cardType} />
+                  {selected.autoWriteAt ? <div className="tiny muted">解析结果已自动写入对应知识点的用户笔记与“下一步计划”，并记录到知识树笔记。</div> : null}
                   <details>
                     <summary className="small" style={{ cursor: 'pointer' }}>归纳的题目（{selected.analysis.problems.length}）与单独导入</summary>
                     <div className="stack-sm mt8">
@@ -768,22 +782,29 @@ export function Photos() {
   );
 }
 
-function AnalysisView({ draft }: { draft: ImageAnalysisDraft | ImageAnalysis }) {
+function AnalysisView({ draft, fallbackKind }: { draft: ImageAnalysisDraft | ImageAnalysis; fallbackKind?: ImageKind | 'auto' }) {
+  const kind = draft.imageKind ?? (fallbackKind && fallbackKind !== 'auto' ? fallbackKind : undefined);
+  const isNote = kind === 'note';
   return (
     <div className="stack-sm">
-      <div><div className="small muted">整体概述</div><MathText text={draft.summary} /></div>
-      <details open={draft.stuckPoints.length > 0}>
-        <summary className="small" style={{ cursor: 'pointer' }}>卡住的部分（{draft.stuckPoints.length}）</summary>
-        {draft.stuckPoints.length === 0 ? (
-          <p className="small muted mb0">未识别到明确卡点。</p>
-        ) : (
-          <ul>{draft.stuckPoints.map((s, i) => (
-            <li key={i}><strong>{s.title}</strong>：<MathText text={s.detail} />{s.evidence ? <span className="tiny muted">（依据：{s.evidence}）</span> : null}</li>
-          ))}</ul>
-        )}
-      </details>
+      <div>
+        <div className="small muted">{isNote ? '笔记总结' : kind === 'mistake' ? '错题总结' : '整体总结'}</div>
+        <MathText text={draft.summary} />
+      </div>
+      {isNote ? null : (
+        <details open={draft.stuckPoints.length > 0}>
+          <summary className="small" style={{ cursor: 'pointer' }}>卡住/出错的部分（{draft.stuckPoints.length}）</summary>
+          {draft.stuckPoints.length === 0 ? (
+            <p className="small muted mb0">未识别到明确卡点。</p>
+          ) : (
+            <ul>{draft.stuckPoints.map((s, i) => (
+              <li key={i}><strong>{s.title}</strong>：<MathText text={s.detail} />{s.evidence ? <span className="tiny muted">（依据：{s.evidence}）</span> : null}</li>
+            ))}</ul>
+          )}
+        </details>
+      )}
       <details open={draft.knowledgeSummary.length > 0}>
-        <summary className="small" style={{ cursor: 'pointer' }}>知识点总结（{draft.knowledgeSummary.length}）</summary>
+        <summary className="small" style={{ cursor: 'pointer' }}>{isNote ? '知识点梳理' : '知识点总结'}（{draft.knowledgeSummary.length}）</summary>
         {draft.knowledgeSummary.length === 0 ? <p className="small muted mb0">没有知识点总结。</p> : (
           <div className="stack-sm">
             {draft.knowledgeSummary.map((k, i) => (
@@ -797,12 +818,14 @@ function AnalysisView({ draft }: { draft: ImageAnalysisDraft | ImageAnalysis }) 
           </div>
         )}
       </details>
-      <div className="row">
-        {draft.errorCauses.length > 0 ? (<><span className="small muted">建议错因：</span>{draft.errorCauses.map((c) => <span key={c} className="badge danger">{c}</span>)}</>) : null}
-      </div>
+      {!isNote && draft.errorCauses.length > 0 ? (
+        <div className="row">
+          {draft.errorCauses.map((c) => <span key={c} className="badge danger">{c}</span>)}
+        </div>
+      ) : null}
       {draft.nextActions.length > 0 ? (
         <details>
-          <summary className="small" style={{ cursor: 'pointer' }}>下一步行动（{draft.nextActions.length}）</summary>
+          <summary className="small" style={{ cursor: 'pointer' }}>下一步学习计划（{draft.nextActions.length}）</summary>
           <ul>{draft.nextActions.map((s, i) => <li key={i}><MathText text={s} /></li>)}</ul>
         </details>
       ) : null}
@@ -828,6 +851,7 @@ function ManualAnalysisModal({
   initialKnowledgeId?: string;
 }) {
   const [summary, setSummary] = useState('');
+  const [kind, setKind] = useState<ImageKind>('note');
   const [stuck, setStuck] = useState([{ title: '', detail: '', evidence: '' }]);
   const [ks, setKs] = useState([{ title: '', points: '', formulas: '', conditions: '' }]);
   const [problems, setProblems] = useState([{ stem: '', type: 'fill' as QuestionType, knowledgeIds: initialKnowledgeId ? [initialKnowledgeId] : [], method: '', note: '', answer: '', solution: '' }]);
@@ -842,8 +866,9 @@ function ManualAnalysisModal({
     setSaving(true);
     try {
       await onSave({
+        imageKind: kind,
         summary: summary.trim(),
-        stuckPoints: stuck.filter((s) => s.title.trim() || s.detail.trim()).map((s) => ({ title: s.title.trim() || '未命名卡点', detail: s.detail.trim(), evidence: s.evidence.trim() || undefined })),
+        stuckPoints: kind === 'note' ? [] : stuck.filter((s) => s.title.trim() || s.detail.trim()).map((s) => ({ title: s.title.trim() || '未命名卡点', detail: s.detail.trim(), evidence: s.evidence.trim() || undefined })),
         knowledgeSummary: ks.filter((k) => k.title.trim() || k.points.trim()).map((k) => ({
           title: k.title.trim() || '知识点',
           points: splitLines(k.points),
@@ -859,7 +884,7 @@ function ManualAnalysisModal({
           answer: p.answer.trim() || undefined,
           solution: p.solution.trim() || undefined,
         })),
-        errorCauses: causes,
+        errorCauses: kind === 'note' ? [] : causes,
         nextActions: splitLines(nextActions),
         uncertainties: splitLines(uncertainties),
       });
@@ -882,9 +907,18 @@ function ManualAnalysisModal({
     >
       <div className="stack">
         <div className="field">
-          <label htmlFor="man-summary">整体概述（必填）</label>
-          <textarea id="man-summary" className="textarea" rows={2} value={summary} onChange={(e) => setSummary(e.target.value)} placeholder="这张图片在讲什么，你卡在哪里" />
+          <label htmlFor="man-kind">图片内容类型（决定是否生成卡点/错因）</label>
+          <select id="man-kind" className="select" value={kind} onChange={(e) => setKind(e.target.value as ImageKind)} style={{ maxWidth: 320 }}>
+            <option value="note">学习笔记（不生成卡住的部分与错因）</option>
+            <option value="mistake">错题/做题过程</option>
+            <option value="mixed">笔记与错题混合</option>
+          </select>
         </div>
+        <div className="field">
+          <label htmlFor="man-summary">总结（必填）</label>
+          <textarea id="man-summary" className="textarea" rows={2} value={summary} onChange={(e) => setSummary(e.target.value)} placeholder={kind === 'note' ? '这页笔记讲了什么，关键结论是什么' : '错在哪里 / 正确思路是什么 / 卡在哪里'} />
+        </div>
+        {kind !== 'note' ? (
         <div className="field">
           <span className="field-label">卡住的部分</span>
           {stuck.map((s, i) => (
@@ -897,6 +931,7 @@ function ManualAnalysisModal({
           ))}
           <button className="btn sm" onClick={() => setStuck([...stuck, { title: '', detail: '', evidence: '' }])}>添加卡点</button>
         </div>
+        ) : null}
         <div className="field">
           <span className="field-label">知识点总结</span>
           {ks.map((k, i) => (
@@ -937,6 +972,7 @@ function ManualAnalysisModal({
           ))}
           <button className="btn sm" onClick={() => setProblems([...problems, { stem: '', type: 'fill', knowledgeIds: [], method: '', note: '', answer: '', solution: '' }])}>添加题目</button>
         </div>
+        {kind !== 'note' ? (
         <div className="field">
           <span className="field-label">错因（可多选）</span>
           <div className="check-list">
@@ -948,8 +984,9 @@ function ManualAnalysisModal({
             ))}
           </div>
         </div>
+        ) : null}
         <div className="field">
-          <label htmlFor="man-next">下一步行动（每行一条）</label>
+          <label htmlFor="man-next">下一步学习计划（每行一条）</label>
           <textarea id="man-next" className="textarea" rows={2} value={nextActions} onChange={(e) => setNextActions(e.target.value)} />
         </div>
         <div className="field">
