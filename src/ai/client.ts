@@ -6,7 +6,7 @@ export interface ChatMessage {
 }
 
 export class AiError extends Error {
-  kind: 'network' | 'cors' | 'auth' | 'http' | 'timeout' | 'canceled' | 'parse' | 'config';
+  kind: 'network' | 'cors' | 'auth' | 'http' | 'timeout' | 'canceled' | 'parse' | 'config' | 'vision_unsupported';
   status?: number;
   constructor(kind: AiError['kind'], message: string, status?: number) {
     super(message);
@@ -99,6 +99,17 @@ async function callOnce(opts: CallOptions, timeoutMs: number, externalSignal?: A
       }
       if (res.status === 401 || res.status === 403) throw new AiError('auth', `鉴权失败（HTTP ${res.status}）。请检查 API Key 与权限。`, res.status);
       if (res.status === 404) throw new AiError('http', `接口不存在（HTTP 404）。请检查 Base URL 是否缺少或多余 /v1 路径。`, res.status);
+      // 模型/网关不支持图片输入：这是“换模型或改用无 API 流程”的信号，不是 Key 或网络错误
+      if (/unsupported_input_modality|image_input|image.*(not supported|unsupported)|vision.*(not supported|unsupported)|不支持图片/i.test(detail)) {
+        throw new AiError(
+          'vision_unsupported',
+          '当前模型/网关不支持图片输入（HTTP ' + res.status + '，上游返回 unsupported_input_modality）。' +
+            '这说明该模型在当前服务上没有启用图片输入能力；应用已停止把图片发往这个模型。' +
+            '请到“AI 设置”改用支持图片输入的视觉模型（以你的服务商模型列表为准），' +
+            '或改用“无 API：复制提示词 → 其他 AI → 粘贴 JSON”处理这张照片。',
+          res.status,
+        );
+      }
       if (res.status === 429) throw new AiError('http', `请求过于频繁或额度不足（HTTP 429）。${detail}`, res.status);
       throw new AiError('http', `服务返回错误（HTTP ${res.status}）。${detail}`, res.status);
     }
@@ -131,7 +142,11 @@ export async function callChat(opts: CallOptions): Promise<string> {
     } catch (e) {
       lastError = e;
       const err = e instanceof AiError ? e : new AiError('network', String(e));
-      const retryable = err.kind === 'timeout' || err.kind === 'cors' || (err.kind === 'http' && err.status !== 401 && err.status !== 403 && err.status !== 404);
+      // 只对超时、网络/CORS、限流（429）和服务端错误（5xx）重试；4xx 业务错误重试没有意义
+      const retryable =
+        err.kind === 'timeout' ||
+        err.kind === 'cors' ||
+        (err.kind === 'http' && err.status !== undefined && (err.status === 429 || err.status >= 500));
       if (attempt >= retries || !retryable || opts.signal?.aborted) throw err;
       await sleep(600 * (attempt + 1), opts.signal);
     }
@@ -181,5 +196,45 @@ export async function testConnection(settings: AiSettings, apiKey: string, fetch
     return { ok: true, message: `连接成功，模型返回：${reply.slice(0, 40)}`, latencyMs: Date.now() - started };
   } catch (e) {
     return { ok: false, message: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+// 最小图片（128×96 白底黑框 PNG），用于验证“当前模型/网关是否真的接受图片输入”。
+// 只发送这张测试图片与“请只回复 OK”，不会发送任何学习数据。
+const VISION_TEST_IMAGE =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAABgCAIAAABaGO0eAAADoUlEQVR4nO3dsUvrahzG8fYoSlx0ENR2c3ERHYpISc1JaM3kJjoILuKouDm4dNTJP0Cwxcml0lXRWqrWseDk4GadKhhBsBiF3+HccF/CafWk3nt8uL3PZ0rzJnlNvqRiSTEsIiHC+QacmxgAj3cAGAOAMQAYA4AxABgDgDEAGAOAMQBYZ5CNwuHwn/9J2tNvP2rjHQDGAP+FtyCFn10HFPxNm3cAGAOAMQAYA4AxABgDgDEAGAOAMQAYA4AxABgDgDEAGAOAMQAYA4AxABgDgDEAGAOAMQAYA/w/Aqyvr+/u7qqXtm1fXV319fV5LyuVim3blmVNT09Xq9VQKKSGstlsLBaLx+OxWGxvb89bqWmaZVnqaGrjUCiUz+fNv3R2dnoLuVyup6fHWzZNc3t7u3HGpnt9zZX5+ajPb7W0cVOlUml2dtZbfnp6GhkZEZHe3l5vzfj4eLVaFZFcLjc/P6+GDg8PdV13HEdEHMfRdf34+NgbTSQSxWLR210dx8+/snGDxhk/ONQnBL9iXxTg7e1teHj49fVVRPL5/Nramv9sh4aGbm5uRMR13bOzMzWUTCYvLy/VQcrlciqV8kYLhYJhGJ8O0DjjB4dqhwAisrCwcH5+LiLLy8unp6f+s81ms4ODg0tLS956NRSJROr1ujpCvV6PRCJq1DCMX44TPEDjjO9t2T4B9vf3NzY2RGR0dNS7FXp9Z/vw8JDJZMbGxtLp9HsBnp+fo9GoGi0Wi1NTU0ECaJr2/W/qlvplxsa92i2A4ziTk5OVSmVxcdF/trVarVwue2tqtdrAwIAaSqVSakhELi4ubNv2XybTNAuFQqt3QNMZm27ZVgFExLKslZWVg4MD/9ne399Ho9Hb21sRub6+npiYUENHR0e6rj8+PqpfwicnJ/7LVCqVEolEqwGazth0y08LfsVaezr6H5qZmUmn01tbW/6V/f39Ozs7c3NzmqZ1dHRkMhk1ZNv23d2dZVnd3d2u666uriaTSf++hmF0dXW9vLx8PK/ruqZpesvxeHxzc/O9Gb9eOMgT5+phaz6eHlDwK8a/hMEYAIwBwBgAjAHAGACMAcAYAIwBwBgAjAHAGACMAcAYAIwBwBgAjAHAGACMAcAYAIwBwBgAjAHAGACMAcAYAIwBwBgAjAHAGACMAcAYAIwBwBgAjAHAWvuSHv+d0r+OdwAYA4AF+poq/Tm8A8AYAIwBwBgAjAHAGACMAcAYAIwBwBgghPUDknzf+vwPvRQAAAAASUVORK5CYII=';
+
+export async function testVisionConnection(
+  settings: AiSettings,
+  apiKey: string,
+  fetchImpl?: typeof fetch,
+  signal?: AbortSignal,
+): Promise<{ ok: boolean; message: string; latencyMs?: number }> {
+  const started = Date.now();
+  try {
+    const reply = await callChat({
+      settings: { ...settings, maxRetries: 0 },
+      apiKey,
+      messages: [
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: '这是一次图片输入能力测试。请只回复：OK' },
+            { type: 'image_url', image_url: { url: VISION_TEST_IMAGE } },
+          ],
+        },
+      ],
+      retries: 0,
+      signal,
+      fetchImpl,
+      temperature: 0,
+    });
+    return { ok: true, message: `图片输入测试成功，模型返回：${reply.slice(0, 40)}`, latencyMs: Date.now() - started };
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e);
+    if (e instanceof AiError && e.kind === 'vision_unsupported') {
+      return { ok: false, message: `${message}（换用视觉模型后再勾选“模型支持图片输入”）` };
+    }
+    return { ok: false, message };
   }
 }

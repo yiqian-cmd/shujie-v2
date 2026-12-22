@@ -34,7 +34,7 @@ import {
 export function Photos() {
   const {
     data, saveImageCard, saveNote, saveKnowledge, saveQuestion, saveReview, saveTasks, saveTask,
-    trash, apiKey, toast, reload,
+    trash, apiKey, toast, reload, updateSettings,
   } = useApp();
   const { navigate } = useRouter();
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -54,6 +54,7 @@ export function Photos() {
   const [manualOpen, setManualOpen] = useState(false);
   const [autoPlan, setAutoPlan] = useState(true);
   const [planMsg, setPlanMsg] = useState('');
+  const [visionError, setVisionError] = useState(false);
 
   const cards = useMemo(
     () => data.imageCards.filter((c) => !c.deletedAt).sort((a, b) => b.createdAt - a.createdAt),
@@ -184,6 +185,7 @@ export function Photos() {
     }
     setBusy(true);
     setError('');
+    setVisionError(false);
     setIssues([]);
     try {
       const reply = await callChat({
@@ -210,7 +212,18 @@ export function Photos() {
       setPreview(parsed.value);
       toast('ok', '已解析图片，请核对下方预览后保存。');
     } catch (e) {
-      setError(e instanceof AiError ? e.message : e instanceof Error ? e.message : String(e));
+      const err = e instanceof AiError ? e : new AiError('network', e instanceof Error ? e.message : String(e));
+      setError(err.message);
+      if (err.kind === 'vision_unsupported') {
+        setVisionError(true);
+        // 上游明确不支持图片输入：取消“模型支持图片输入”勾选，避免再次发送图片被拒
+        try {
+          await updateSettings((s) => ({ ...s, ai: { ...s.ai, supportsVision: false } }));
+        } catch {
+          /* ignore */
+        }
+        toast('warn', '当前模型不支持图片输入，已切换为“仅保存图片”模式。请改用视觉模型，或使用无 API 流程。');
+      }
     } finally {
       setBusy(false);
     }
@@ -487,7 +500,7 @@ export function Photos() {
                     <button
                       className={`node-row ${selectedId === c.id ? 'selected' : ''}`}
                       style={{ padding: 6 }}
-                      onClick={() => { setSelectedId(c.id); setPreview(null); setError(''); setIssues([]); setPlanMsg(''); }}
+                      onClick={() => { setSelectedId(c.id); setPreview(null); setError(''); setVisionError(false); setIssues([]); setPlanMsg(''); }}
                     >
                       {img ? <img src={img.dataUrl} alt="" style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 6, flex: '0 0 44px' }} /> : null}
                       <span className="min0" style={{ flex: 1 }}>
@@ -544,7 +557,17 @@ export function Photos() {
                 <textarea className="textarea mt8" rows={2} value={hintText} onChange={(e) => setHintText(e.target.value)} placeholder="例如：我卡在分部积分这一步为什么 u 要选 x" />
               </details>
 
-              {error ? <div className="notice danger small">{error}</div> : null}
+              {error ? (
+                <div className="notice danger small">
+                  {error}
+                  {visionError ? (
+                    <div className="row mt8">
+                      <button className="btn sm" onClick={() => { setVisionError(false); setError(''); setPasteOpen(true); setIssues([]); }}>改用无 API 流程（复制提示词）</button>
+                      <button className="btn sm ghost" onClick={() => navigate({ name: 'ai' })}>去 AI 设置换视觉模型</button>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
               {issues.length > 0 ? (
                 <div className="notice danger small">
                   <strong>字段问题与修复建议：</strong>

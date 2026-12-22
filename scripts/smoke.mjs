@@ -294,6 +294,15 @@ try {
   await shot('12-formulas.png');
   step('公式卡显示条件与结论');
 
+  // AI 设置：图片输入预检入口与不支持图片的说明
+  await evaluate(`location.hash = '#/ai'`);
+  await sleep(700);
+  if (!(await waitFor(`document.body.innerText.includes('测试图片输入') && document.body.innerText.includes('unsupported_input_modality')`, 5000))) {
+    throw new Error('AI 设置未显示图片输入测试/不支持图片输入说明');
+  }
+  await shot('12b-ai-vision-test.png');
+  step('AI 设置提供“测试图片输入”与 unsupported_input_modality 说明');
+
   // 知识树
   await evaluate(`location.hash = '#/knowledge'`);
   await sleep(700);

@@ -34,7 +34,7 @@ npm install
 npm run dev        # 开发服务器 http://127.0.0.1:5173/
 npm run build      # 类型检查 + 生产构建，输出到 dist/
 npm run preview    # 预览生产构建 http://127.0.0.1:4173/
-npm test           # 运行单元测试与 IndexedDB 集成测试（50 个用例）
+npm test           # 运行单元测试与 IndexedDB 集成测试（53 个用例）
 ```
 
 > 说明：`npm run build` 使用 `tsc -b && vite build`。若你的环境与本次构建环境类似（Windows 受限沙箱禁止 esbuild 启动子进程），可用 `npm run build:node`（`node scripts/build.mjs`，通过 Vite JS API 构建）。这**不是**普通用户的必需步骤，仅作为兼容方案。
@@ -112,7 +112,7 @@ shujie/
 │  │                           BookLibrary、BookChat、ManualEntry（手动录入题目/任务）
 │  └─ pages/                   Onboarding、Home、Knowledge、Practice、Review、Formulas、History、Notes、
 │                              Photos、Import、AiSettings、Papers、Stats、Data、SettingsPage、Help
-├─ tests/                      7 个测试文件、49 个用例（含 books / photoPlan）
+├─ tests/                      9 个测试文件、53 个用例（含 books / photoPlan / dbMigration / aiClient）
 ├─ docs/
 │  ├─ backup-format.md         导出/导入格式与字段说明
 │  ├─ ai-schemas.md            AI 结构化 JSON Schema 与示例
@@ -328,7 +328,7 @@ node scripts/build.mjs --base=/shujie/ --outDir=dist
 
 - **AI 专项出题 / 变式题生成**（OpenAI 兼容接口）。未配置时可复制提示词到其他 AI，再把返回 JSON 粘贴回来校验导入。
 - **AI 批改辅助**（分为“可以明确指出 / 可能存在问题 / 暂时无法确认”；可保存用户纠正；明确不是官方阅卷）。
-- **拍照解析的“直接请求”**：需要 Base URL、模型名、API Key，并主动勾选“模型支持图片输入”。未配置时**仅保存图片，不自动识别/批改**。
+- **拍照解析的“直接请求”**：需要 Base URL、模型名、API Key，并主动勾选“模型支持图片输入”。未配置时**仅保存图片，不自动识别/批改**。**勾选只是应用侧的声明，不代表上游模型真的支持图片**：若服务返回 HTTP 400 `unsupported_input_modality`（图片输入不受支持，常见于把纯文本聊天模型当视觉模型用），应用会自动取消勾选、显示原因，并提供“改用无 API 流程 / 去 AI 设置换视觉模型”按钮；可在“AI 设置”点“测试图片输入”（只发一张 128×96 测试图 + “请只回复 OK”）预先验证。
 - **拍照解析后的“AI 生成 2 道变式题（明日）”**：需要已配置文本模型（Base URL、模型名、API Key）。未配置时仍可生成明日复习与概念回忆任务；变式题可在“题库与导入 → AI 专项训练/变式”用复制提示词流程。
 - **教材定位对话**不需要 API（纯本地规则解析）。
 - **AI 设置**：测试连接、超时、失败重试（0–3 次）、Key 默认不持久保存（勾选后才存 localStorage，并提示风险）、CORS 说明、自部署代理示例。请求层支持 `AbortSignal`。
@@ -372,7 +372,7 @@ node scripts/build.mjs --base=/shujie/ --outDir=dist
 npm test
 ```
 
-共 50 个用例：
+共 53 个用例：
 
 - `tests/grade.test.ts`：单选、数值（精度/容差/有限解析）、固定文本、开放题、规范化。
 - `tests/schedule.test.ts`：独立进阶、看解析重置、看提示保持、反复错不延长、手动改期、间隔解析、错题收录。
@@ -382,6 +382,7 @@ npm test
 - `tests/books.test.ts`：两本书的章节目录与页码偏移、660 题号→页码（含章首题号与边界）、书内页→章节、“660 第42题 / 660 P15 / 基础篇 105 页 / 基础篇 P61 / 不定积分 / 660 填空题 / 越界”等教材定位对话解析。
 - `tests/photoPlan.test.ts`：拍照解析 → 明日归纳题、明日到期复习项、错题重做/基础题任务、概念回忆；同一天幂等不重复；关闭概念回忆；无解析卡片不处理。
 - `tests/dbMigration.test.ts`：模拟旧版本 v1 数据库（含旧备考档案与自定义知识点）升级到 v2：保留旧数据、新增 books/chat 表，并补齐教材索引与示例数据。
+- `tests/aiClient.test.ts`：上游 HTTP 400 `unsupported_input_modality` → 识别为 `vision_unsupported`、不重试、提示改用视觉模型或无 API 流程；401 不重试、5xx 会重试；`testVisionConnection` 的失败提示。
 
 ### 8.2 浏览器冒烟测试
 

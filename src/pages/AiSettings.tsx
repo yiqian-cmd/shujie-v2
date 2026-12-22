@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../state/store';
-import { testConnection, callChat, AiError } from '../ai/client';
+import { testConnection, testVisionConnection, callChat, AiError } from '../ai/client';
 import { formatDateTime } from '../lib/date';
 
 export function AiSettings() {
@@ -15,6 +15,8 @@ export function AiSettings() {
   const [keyInput, setKeyInput] = useState(apiKey);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string; latencyMs?: number } | null>(null);
+  const [visionTesting, setVisionTesting] = useState(false);
+  const [visionResult, setVisionResult] = useState<{ ok: boolean; message: string; latencyMs?: number } | null>(null);
   const [saved, setSaved] = useState(false);
 
   const persist = async () => {
@@ -57,6 +59,22 @@ export function AiSettings() {
     setKeyInput('');
     setRememberKey(false);
     toast('ok', '已清除本机保存的 API Key（内存中的 Key 也已清空）。');
+  };
+
+  const runVisionTest = async () => {
+    setVisionTesting(true);
+    setVisionResult(null);
+    try {
+      const result = await testVisionConnection(
+        { baseUrl: baseUrl.trim(), model: model.trim(), rememberKey, timeoutMs: Math.max(5, Math.min(300, timeoutSec)) * 1000, maxRetries: 0, supportsVision },
+        keyInput.trim(),
+      );
+      setVisionResult(result);
+      if (result.ok) toast('ok', '图片输入测试成功，可以勾选“模型支持图片输入”。');
+      else toast('danger', '图片输入测试失败，请查看下方原因。');
+    } finally {
+      setVisionTesting(false);
+    }
   };
 
   return (
@@ -108,6 +126,10 @@ export function AiSettings() {
             <input type="checkbox" checked={supportsVision} onChange={(e) => setSupportsVision(e.target.checked)} />
             该模型支持图片输入（勾选后才能使用“拍照解析”的直接请求；不勾选则不会发送图片）
           </label>
+          <div className="field-hint">
+            勾选只是“告诉应用可以把图片发给这个模型”，并不代表上游真的支持。请以你的服务商的模型列表/文档为准，或先点“测试图片输入”验证。
+            如果解析时服务返回 HTTP 400 <code>unsupported_input_modality</code>（例如 DeepSeek 文本聊天模型一般不支持图片输入），应用会自动取消这个勾选并提示你换视觉模型或改用“无 API：复制提示词 → 粘贴 JSON”。
+          </div>
           <label className="check">
             <input type="checkbox" checked={rememberKey} onChange={(e) => setRememberKey(e.target.checked)} />
             在本机浏览器保存 API Key（localStorage，存在被同设备其他使用者读取的风险；不推荐在公共电脑使用）
@@ -115,12 +137,21 @@ export function AiSettings() {
           <div className="row">
             <button className="btn primary" onClick={persist}>{saved ? '已保存' : '保存设置'}</button>
             <button className="btn" onClick={runTest} disabled={testing || !baseUrl.trim() || !model.trim()}>{testing ? '正在测试连接…' : '测试连接'}</button>
+            <button className="btn" onClick={runVisionTest} disabled={visionTesting || !baseUrl.trim() || !model.trim() || !keyInput.trim()} title="发送一张 128×96 测试图 + “请只回复 OK”，验证当前服务是否接受图片输入">
+              {visionTesting ? '正在测试图片输入…' : '测试图片输入'}
+            </button>
             {savedKey ? <button className="btn danger" onClick={stopKey}>清除本机保存的 Key</button> : null}
           </div>
           {testResult ? (
             <div className={`notice ${testResult.ok ? 'ok' : 'danger'} small`}>
               {testResult.ok ? '连接成功' : '连接失败'}：{testResult.message}
               {testResult.latencyMs ? `（耗时 ${testResult.latencyMs} ms）` : ''}
+            </div>
+          ) : null}
+          {visionResult ? (
+            <div className={`notice ${visionResult.ok ? 'ok' : 'danger'} small`}>
+              {visionResult.ok ? '图片输入测试成功' : '图片输入测试失败'}：{visionResult.message}
+              {visionResult.latencyMs ? `（耗时 ${visionResult.latencyMs} ms）` : ''}
             </div>
           ) : null}
         </div>
