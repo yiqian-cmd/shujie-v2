@@ -70,7 +70,7 @@ function currentTheme(): 'light' | 'dark' {
 }
 
 function Shell() {
-  const { ready, error, data, storageWarning } = useApp();
+  const { ready, error, data, storageWarning, dbBlocked } = useApp();
   const { route, navigate } = useRouter();
   const [theme, setTheme] = useState<'light' | 'dark'>(() => currentTheme());
   const [moreOpen, setMoreOpen] = useState(false);
@@ -91,12 +91,7 @@ function Shell() {
   }
 
   if (!ready) {
-    return (
-      <div className="card" style={{ maxWidth: 520, margin: '48px auto' }}>
-        <h1>数阶 · 数学一备考工作台</h1>
-        <p className="muted mb0">正在加载本地学习数据…</p>
-      </div>
-    );
+    return <LoadingSplash blocked={dbBlocked} />;
   }
 
   if (!data.profile) {
@@ -276,6 +271,52 @@ function Shell() {
       ) : null}
 
       <Toasts />
+    </div>
+  );
+}
+
+function LoadingSplash({ blocked }: { blocked: 'blocked' | 'blocking' | null }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), 4500);
+    return () => clearTimeout(t);
+  }, []);
+
+  if (!blocked && !slow) {
+    return (
+      <div className="card" style={{ maxWidth: 520, margin: '48px auto' }}>
+        <h1>数阶 · 数学一备考工作台</h1>
+        <p className="muted mb0">正在加载本地学习数据…</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="card stack" style={{ maxWidth: 640, margin: '48px auto' }}>
+      <h1 className="mb0">正在加载本地学习数据…</h1>
+      {blocked === 'blocked' || slow ? (
+        <div className="notice warn">
+          <strong>加载时间较长，通常是浏览器在等待另一个标签页释放旧版数据库。</strong>
+          <div className="small mt8">
+            遇到这种情况，请按顺序尝试：
+          </div>
+          <ol className="small mt8">
+            <li>关闭本应用的所有其它标签页（尤其是升级前就打开的旧标签页），或把它们刷新一次；</li>
+            <li>回到本页点击“重新加载”；</li>
+            <li>仍然卡住时，关闭整个浏览器窗口再重新打开 https://yiqian-cmd.github.io/shujie-v2/ （数据保存在本机 IndexedDB，不会因为刷新而丢失）。</li>
+          </ol>
+          <div className="row mt8">
+            <button className="btn primary sm" onClick={() => window.location.reload()}>重新加载</button>
+            <button className="btn sm" onClick={() => window.open(window.location.href, '_blank', 'noopener')}>在新标签页打开</button>
+          </div>
+          <div className="tiny muted mt8">
+            说明：本版本把数据库从 v1 升级到 v2（新增教材索引与教材定位对话两张表）。浏览器不允许在两个已打开的标签页之间自动关闭旧连接，
+            所以旧标签页还开着时，新标签页会一直等待。关闭旧标签页即可完成升级，原有学习数据会保留。
+          </div>
+        </div>
+      ) : (
+        <p className="muted mb0">正在加载本地学习数据…</p>
+      )}
     </div>
   );
 }

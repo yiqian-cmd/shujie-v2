@@ -42,10 +42,44 @@ export interface ShujieDB extends DBSchema {
 }
 
 let dbPromise: Promise<IDBPDatabase<ShujieDB>> | null = null;
+let blockedHandler: ((kind: 'blocked' | 'blocking') => void) | null = null;
+
+/**
+ * IndexedDB 版本升级被其它标签页阻塞时（典型场景：旧版本标签页仍开着旧数据库连接），
+ * 通知界面显示明确指引；本页若持有挡住别人的连接，则主动关闭并刷新。
+ */
+export function setDbBlockedHandler(fn: ((kind: 'blocked' | 'blocking') => void) | null): void {
+  blockedHandler = fn;
+}
 
 export function getDB(): Promise<IDBPDatabase<ShujieDB>> {
   if (!dbPromise) {
     dbPromise = openDB<ShujieDB>(DB_NAME, DB_VERSION, {
+      blocked() {
+        blockedHandler?.('blocked');
+      },
+      blocking() {
+        // 本页的旧连接挡住了其他标签页的数据库升级：关闭连接并刷新到新版本
+        blockedHandler?.('blocking');
+        const p = dbPromise;
+        dbPromise = null;
+        p?.then((db) => {
+          try {
+            db.close();
+          } catch {
+            /* ignore */
+          }
+        }).catch(() => undefined);
+        if (typeof window !== 'undefined') {
+          setTimeout(() => {
+            try {
+              window.location.reload();
+            } catch {
+              /* ignore */
+            }
+          }, 150);
+        }
+      },
       upgrade(db) {
         if (!db.objectStoreNames.contains('profile')) db.createObjectStore('profile');
         if (!db.objectStoreNames.contains('settings')) db.createObjectStore('settings');

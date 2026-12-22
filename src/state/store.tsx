@@ -19,7 +19,7 @@ import type {
   WeeklyReview,
 } from '../types';
 import * as repo from '../db/repo';
-import { dbGet, dbPut, getDB } from '../db/db';
+import { dbGet, dbPut, getDB, setDbBlockedHandler } from '../db/db';
 import { ensureSeeded, defaultSettings } from '../lib/seed';
 import type { TimerState } from '../types';
 
@@ -84,6 +84,7 @@ interface AppContextValue {
   savedKey: string;
   saveKeyPersistently: (key: string, remember: boolean) => void;
   storageWarning: string | null;
+  dbBlocked: 'blocked' | 'blocking' | null;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -116,6 +117,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [apiKey, setApiKeyState] = useState<string>('');
   const [savedKey, setSavedKey] = useState<string>('');
   const [storageWarning, setStorageWarning] = useState<string | null>(null);
+  const [dbBlocked, setDbBlocked] = useState<'blocked' | 'blocking' | null>(null);
   const toastId = useRef(1);
 
   const reload = useCallback(async () => {
@@ -167,6 +169,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const dismissToast = useCallback((id: number) => setToasts((prev) => prev.filter((t) => t.id !== id)), []);
+
+  useEffect(() => {
+    setDbBlockedHandler((kind) => setDbBlocked(kind));
+    return () => setDbBlockedHandler(null);
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -349,12 +356,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     saveKnowledge, saveFormula, saveNote, saveImageCard, saveImage, savePaper, saveExam, saveWeekly,
     saveBook, saveBooks, saveChat,
     trash, restore, hardDelete, setMeta, getMeta, toast, toasts, dismissToast,
-    apiKey, setApiKey, savedKey, saveKeyPersistently, storageWarning,
+    apiKey, setApiKey, savedKey, saveKeyPersistently, storageWarning, dbBlocked,
   }), [
     ready, error, data, reload, setProfile, updateSettings, saveQuestion, saveAttempt, saveReview, saveTask, saveTasks,
     saveKnowledge, saveFormula, saveNote, saveImageCard, saveImage, savePaper, saveExam, saveWeekly,
     saveBook, saveBooks, saveChat,
-    trash, restore, hardDelete, setMeta, getMeta, toast, toasts, dismissToast, apiKey, setApiKey, savedKey, saveKeyPersistently, storageWarning,
+    trash, restore, hardDelete, setMeta, getMeta, toast, toasts, dismissToast, apiKey, setApiKey, savedKey, saveKeyPersistently, storageWarning, dbBlocked,
   ]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
